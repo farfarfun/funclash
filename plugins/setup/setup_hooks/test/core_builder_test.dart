@@ -122,6 +122,28 @@ void main() {
       );
     });
 
+    test('honors macOS architecture override for cross-builds', () {
+      const builder = CoreBuilder(
+        hostArchitecture: Architecture.arm64,
+        macosArchOverride: 'amd64',
+      );
+
+      expect(
+        builder.requestFor(
+          buildInput(os: OS.macOS, architecture: Architecture.arm64),
+        ),
+        isNull,
+      );
+      expect(
+        builder
+            .requestFor(
+              buildInput(os: OS.macOS, architecture: Architecture.x64),
+            )!
+            .target,
+        Target.macosAmd64,
+      );
+    });
+
     test('leaves Android to the :core Gradle module', () {
       final bin = p.join(repository.path, 'ndk', 'prebuilt', 'host', 'bin');
 

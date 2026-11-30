@@ -22,11 +22,14 @@ final class CoreBuilder implements Builder {
   const CoreBuilder({
     CoreBuildFunction build = buildPlatform,
     Architecture? hostArchitecture,
+    String? macosArchOverride,
   }) : _build = build,
-       _hostArchitecture = hostArchitecture;
+       _hostArchitecture = hostArchitecture,
+       _macosArchOverride = macosArchOverride;
 
   final CoreBuildFunction _build;
   final Architecture? _hostArchitecture;
+  final String? _macosArchOverride;
 
   @override
   Future<void> run({
@@ -112,8 +115,8 @@ final class CoreBuilder implements Builder {
     };
     final target = Target.resolve(platform: platform, goarch: goarch);
 
-    final host = _hostArchitecture ?? Architecture.current;
-    if (code.targetOS == OS.macOS && code.targetArchitecture != host) {
+    final macosArch = _resolveMacosArchitecture();
+    if (code.targetOS == OS.macOS && code.targetArchitecture != macosArch) {
       _log.info('Skipping non-host macOS slice: $target');
       return null;
     }
@@ -124,6 +127,17 @@ final class CoreBuilder implements Builder {
       harnessDir: p.join(p.fromUri(input.packageRoot), 'setup_hooks'),
       target: target,
     );
+  }
+
+  Architecture _resolveMacosArchitecture() {
+    final raw =
+        _macosArchOverride ?? Platform.environment['FUNCLASH_MACOS_ARCH'];
+    return switch (raw?.trim().toLowerCase()) {
+      'amd64' || 'x64' || 'x86_64' => Architecture.x64,
+      'arm64' || 'aarch64' => Architecture.arm64,
+      null || '' => _hostArchitecture ?? Architecture.current,
+      final other => throw BuildException('Unknown macOS arch: $other'),
+    };
   }
 
   String repositoryRoot(BuildInput input) {

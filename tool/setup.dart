@@ -77,9 +77,15 @@ Future<void> main(List<String> args) async {
       stagePanelBundle(panelArchive);
     }
   }
-  final arch = _detectArch();
+  final requestedArch = results['arch'] as String?;
+  final arch = resolvePackageArch(
+    platform: platform,
+    requestedArch: requestedArch,
+    hostArch: _detectArch(),
+  );
   final targets = createPackageTargets(platform, results['targets']);
-  final androidArch = results['arch'] as String?;
+  final androidArch = platform == 'android' ? requestedArch : null;
+  final macosArch = platform == 'macos' ? requestedArch : null;
   final verbose = results['verbose'] as bool;
 
   final exitCode = await _package(
@@ -89,6 +95,7 @@ Future<void> main(List<String> args) async {
     rootDir,
     arch,
     androidArch: androidArch,
+    macosArch: macosArch,
     verbose: verbose,
   );
   exit(exitCode);
@@ -111,7 +118,7 @@ ArgParser createSetupArgParser() {
       'arch',
       valueHelp: 'arm,arm64,amd64',
       allowed: ['arm', 'arm64', 'amd64'],
-      help: 'Target architecture (Android only)',
+      help: 'Target architecture (Android or macOS cross-build)',
     )
     ..addOption(
       'panel-archive',
@@ -159,6 +166,17 @@ String createPackageTargets(String platform, String? customTargets) {
   return customTargets ?? _allTargets[platform]!;
 }
 
+String resolvePackageArch({
+  required String platform,
+  required String? requestedArch,
+  required String hostArch,
+}) {
+  if (platform == 'macos' && requestedArch != null) {
+    return requestedArch;
+  }
+  return hostArch;
+}
+
 /// The file name the APT repository needs a built `.deb` to carry.
 ///
 /// `dpkg-scanpackages --arch <arch>` selects by file name, not by the control
@@ -192,6 +210,7 @@ Future<int> _package(
   String rootDir,
   String arch, {
   String? androidArch,
+  String? macosArch,
   required bool verbose,
 }) async {
   final file = File(p.join(rootDir, 'env.json'));
@@ -209,21 +228,23 @@ Future<int> _package(
   final depExit = await _ensureDependencies(platform);
   if (depExit != 0) return depExit;
 
-  final activateResult = await Process.run('dart', [
-    'pub',
-    'global',
-    'activate',
-    '-s',
-    'git',
-    'https://github.com/chen08209/flutter_distributor.git',
-    '--git-ref',
-    'v0.6.11-flclash.3',
-    '--git-path',
-    'packages/flutter_distributor',
-  ]);
-  if (activateResult.exitCode != 0) {
-    stderr.write(activateResult.stderr);
-    return activateResult.exitCode;
+  if (!await _hasCommand('flutter_distributor')) {
+    final activateResult = await Process.run('dart', [
+      'pub',
+      'global',
+      'activate',
+      '-s',
+      'git',
+      'https://github.com/chen08209/flutter_distributor.git',
+      '--git-ref',
+      'v0.6.11-flclash.3',
+      '--git-path',
+      'packages/flutter_distributor',
+    ]);
+    if (activateResult.exitCode != 0) {
+      stderr.write(activateResult.stderr);
+      return activateResult.exitCode;
+    }
   }
 
   final process = await Process.start(
@@ -242,6 +263,7 @@ Future<int> _package(
       ...descriptionArgs,
     ],
     environment: {
+      if (macosArch != null) 'FUNCLASH_MACOS_ARCH': macosArch,
       if (platform == 'linux') ...{
         'DPKG_DEB_COMPRESSOR_TYPE': 'xz',
         'DPKG_DEB_COMPRESSOR_LEVEL': '9',

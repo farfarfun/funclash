@@ -71,5 +71,32 @@ hooks:
       expect(setup.appImageToolArch('arm64'), 'aarch64');
       expect(setup.appImageToolArch('amd64'), 'x86_64');
     });
+
+    test('uses requested arch for macOS cross-builds', () {
+      expect(
+        setup.resolvePackageArch(
+          platform: 'macos',
+          requestedArch: 'amd64',
+          hostArch: 'arm64',
+        ),
+        'amd64',
+      );
+      expect(
+        setup.resolvePackageArch(
+          platform: 'macos',
+          requestedArch: null,
+          hostArch: 'arm64',
+        ),
+        'arm64',
+      );
+      expect(
+        setup.resolvePackageArch(
+          platform: 'android',
+          requestedArch: 'arm64',
+          hostArch: 'amd64',
+        ),
+        'amd64',
+      );
+    });
   });
 }
