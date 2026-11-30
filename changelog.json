@@ -2,6 +2,24 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "1.0.22",
+      "tag": "v1.0.22",
+      "date": "2026-11-30",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "41dcde2",
+              "scope": "icons",
+              "text": "Refresh app icons across Android, macOS, Windows, Linux, and Web using the gradient brand icon style"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.21",
       "tag": "v1.0.21",
       "date": "2026-11-26",

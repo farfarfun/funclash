@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.22 (2026-11-30)
+
+**Features**
+
+- **icons** Refresh app icons across Android, macOS, Windows, Linux, and Web using the gradient brand icon style (41dcde2)
+
 ## v1.0.21 (2026-11-26)
 
 **Features**
