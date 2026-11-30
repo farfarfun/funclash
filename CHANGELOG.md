@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.23 (2026-11-30)
+
+**Features**
+
+- **icons** Update app icons across Android, macOS, Windows, Linux, and Web to the bottom-right glowing CLASH brand layout (f306052)
+
 ## v1.0.22 (2026-11-30)
 
 **Features**

@@ -2,6 +2,24 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "1.0.23",
+      "tag": "v1.0.23",
+      "date": "2026-11-30",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "f306052",
+              "scope": "icons",
+              "text": "Update app icons across Android, macOS, Windows, Linux, and Web to the bottom-right glowing CLASH brand layout"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.22",
       "tag": "v1.0.22",
       "date": "2026-11-30",
