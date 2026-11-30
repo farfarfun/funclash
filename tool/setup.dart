@@ -85,7 +85,6 @@ Future<void> main(List<String> args) async {
   );
   final targets = createPackageTargets(platform, results['targets']);
   final androidArch = platform == 'android' ? requestedArch : null;
-  final macosArch = platform == 'macos' ? requestedArch : null;
   final verbose = results['verbose'] as bool;
 
   final exitCode = await _package(
@@ -95,7 +94,6 @@ Future<void> main(List<String> args) async {
     rootDir,
     arch,
     androidArch: androidArch,
-    macosArch: macosArch,
     verbose: verbose,
   );
   exit(exitCode);
@@ -210,7 +208,6 @@ Future<int> _package(
   String rootDir,
   String arch, {
   String? androidArch,
-  String? macosArch,
   required bool verbose,
 }) async {
   final file = File(p.join(rootDir, 'env.json'));
@@ -263,7 +260,6 @@ Future<int> _package(
       ...descriptionArgs,
     ],
     environment: {
-      if (macosArch != null) 'FUNCLASH_MACOS_ARCH': macosArch,
       if (platform == 'linux') ...{
         'DPKG_DEB_COMPRESSOR_TYPE': 'xz',
         'DPKG_DEB_COMPRESSOR_LEVEL': '9',
@@ -366,9 +362,16 @@ String _detectArch() {
 }
 
 Future<bool> _hasCommand(String cmd) async {
-  final which = Platform.isWindows ? 'where' : 'command';
-  final args = Platform.isWindows ? [cmd] : ['-v', cmd];
-  final result = await Process.run(which, args);
+  if (Platform.isWindows) {
+    final result = await Process.run('where', [cmd]);
+    return result.exitCode == 0;
+  }
+  final result = await Process.run('sh', [
+    '-c',
+    r'command -v "$1" >/dev/null 2>&1',
+    '_',
+    cmd,
+  ]);
   return result.exitCode == 0;
 }
 

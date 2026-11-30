@@ -123,21 +123,27 @@ void main() {
     });
 
     test('honors macOS architecture override for cross-builds', () {
-      const builder = CoreBuilder(
-        hostArchitecture: Architecture.arm64,
-        macosArchOverride: 'amd64',
-      );
+      const builder = CoreBuilder(hostArchitecture: Architecture.arm64);
+      const defines = {'macos_arch': 'amd64'};
 
       expect(
         builder.requestFor(
-          buildInput(os: OS.macOS, architecture: Architecture.arm64),
+          buildInput(
+            os: OS.macOS,
+            architecture: Architecture.arm64,
+            userDefines: defines,
+          ),
         ),
         isNull,
       );
       expect(
         builder
             .requestFor(
-              buildInput(os: OS.macOS, architecture: Architecture.x64),
+              buildInput(
+                os: OS.macOS,
+                architecture: Architecture.x64,
+                userDefines: defines,
+              ),
             )!
             .target,
         Target.macosAmd64,

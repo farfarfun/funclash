@@ -22,14 +22,11 @@ final class CoreBuilder implements Builder {
   const CoreBuilder({
     CoreBuildFunction build = buildPlatform,
     Architecture? hostArchitecture,
-    String? macosArchOverride,
   }) : _build = build,
-       _hostArchitecture = hostArchitecture,
-       _macosArchOverride = macosArchOverride;
+       _hostArchitecture = hostArchitecture;
 
   final CoreBuildFunction _build;
   final Architecture? _hostArchitecture;
-  final String? _macosArchOverride;
 
   @override
   Future<void> run({
@@ -115,7 +112,7 @@ final class CoreBuilder implements Builder {
     };
     final target = Target.resolve(platform: platform, goarch: goarch);
 
-    final macosArch = _resolveMacosArchitecture();
+    final macosArch = _resolveMacosArchitecture(input);
     if (code.targetOS == OS.macOS && code.targetArchitecture != macosArch) {
       _log.info('Skipping non-host macOS slice: $target');
       return null;
@@ -129,10 +126,9 @@ final class CoreBuilder implements Builder {
     );
   }
 
-  Architecture _resolveMacosArchitecture() {
-    final raw =
-        _macosArchOverride ?? Platform.environment['FUNCLASH_MACOS_ARCH'];
-    return switch (raw?.trim().toLowerCase()) {
+  Architecture _resolveMacosArchitecture(BuildInput input) {
+    final defined = input.userDefines['macos_arch'];
+    return switch (defined is String ? defined.trim().toLowerCase() : null) {
       'amd64' || 'x64' || 'x86_64' => Architecture.x64,
       'arm64' || 'aarch64' => Architecture.arm64,
       null || '' => _hostArchitecture ?? Architecture.current,

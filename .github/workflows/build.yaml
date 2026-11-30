@@ -122,16 +122,6 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      - name: Cache Pub packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.pub-cache
-            ~/AppData/Local/Pub/Cache
-          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'tool/setup.dart') }}
-          restore-keys: |
-            pub-${{ runner.os }}-${{ runner.arch }}-
-
       - name: Install dependencies
         run: flutter pub get
 
@@ -192,16 +182,6 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      - name: Cache Pub packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.pub-cache
-            ~/AppData/Local/Pub/Cache
-          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'tool/setup.dart') }}
-          restore-keys: |
-            pub-${{ runner.os }}-${{ runner.arch }}-
-
       - name: Install dependencies
         run: flutter pub get
 
@@ -247,16 +227,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-
-      - name: Cache Pub packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.pub-cache
-            ~/AppData/Local/Pub/Cache
-          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'tool/setup.dart') }}
-          restore-keys: |
-            pub-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Install dependencies
         run: flutter pub get
@@ -358,16 +328,6 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      - name: Cache Pub packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.pub-cache
-            ~/AppData/Local/Pub/Cache
-          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'tool/setup.dart') }}
-          restore-keys: |
-            pub-${{ runner.os }}-${{ runner.arch }}-
-
       - name: Validate local Flutter packages
         run: bash tool/check_plugins.sh
 
@@ -420,16 +380,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-
-      - name: Cache Pub packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.pub-cache
-            ~/AppData/Local/Pub/Cache
-          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'tool/setup.dart') }}
-          restore-keys: |
-            pub-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Install Linux build dependencies
         if: matrix.platform == 'linux'
@@ -527,16 +477,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-
-      - name: Cache Pub packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.pub-cache
-            ~/AppData/Local/Pub/Cache
-          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'tool/setup.dart') }}
-          restore-keys: |
-            pub-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Install dependencies
         run: flutter pub get
@@ -737,16 +677,6 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      - name: Cache Pub packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.pub-cache
-            ~/AppData/Local/Pub/Cache
-          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'tool/setup.dart') }}
-          restore-keys: |
-            pub-${{ runner.os }}-${{ runner.arch }}-
-
       - name: Setup Xcode
         if: startsWith(matrix.platform,'macos')
         run: |
@@ -798,6 +728,14 @@ jobs:
           rustup target add x86_64-apple-darwin
           plutil -replace FLTEnableImpeller -bool NO macos/Runner/Info.plist
           sed -i '' 's/^ARCHS = .*/ARCHS = x86_64/' macos/Runner/Configs/Release.xcconfig
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("pubspec.yaml")
+          text = p.read_text(encoding="utf-8")
+          marker = "    setup:\n      build_assets: true\n"
+          assert marker in text, "setup user_defines block not found in pubspec.yaml"
+          p.write_text(text.replace(marker, marker + "      macos_arch: amd64\n", 1), encoding="utf-8")
+          PY
 
       - name: Download bundled panel
         if: matrix.platform != 'android'
@@ -895,16 +833,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-
-      - name: Cache Pub packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.pub-cache
-            ~/AppData/Local/Pub/Cache
-          key: pub-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'tool/setup.dart') }}
-          restore-keys: |
-            pub-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Install dependencies
         run: flutter pub get
