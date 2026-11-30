@@ -487,7 +487,6 @@ jobs:
         with:
           ndk-version: ${{ env.NDK_VERSION }}
           link-to-sdk: true
-          local-cache: true
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -714,7 +713,6 @@ jobs:
           ndk-version: ${{ env.NDK_VERSION }}
           add-to-path: true
           link-to-sdk: true
-          local-cache: true
 
       - name: Get Flutter Dependency
         run: |
@@ -747,6 +745,8 @@ jobs:
       - name: Setup
         env:
           ANDROID_NDK_HOME: ${{ steps.build-ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.build-ndk.outputs.ndk-path }}
+          ANDROID_NDK_LATEST_HOME: ${{ steps.build-ndk.outputs.ndk-path }}
         run: dart tool/setup.dart ${{ matrix.platform }} ${{ (matrix.platform == 'android' || matrix.platform == 'macos') && format('--arch {0}', matrix.arch) || '' }} ${{ env.IS_STABLE == 'true' && '--env stable' || '' }} ${{ matrix.platform != 'android' && '--panel-archive assets/panel/panel.zip' || '' }} -v
 
       - name: Verify macOS binary architecture
