@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.25 (2026-11-30)
+
+**Bug Fixes**
+
+- **ci,build** Run command -v via sh on Linux and pass macos_arch via user_defines (50c4e13)
+
 ## v1.0.24 (2026-11-30)
 
 Internal improvements only.
