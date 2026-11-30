@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.26 (2026-12-01)
+
+**Bug Fixes**
+
+- **ci,android** Drop NDK local-cache and pin NDK env vars to r28c (fea4cfb)
+
 ## v1.0.25 (2026-11-30)
 
 **Bug Fixes**
