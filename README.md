@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/images/icon.png" alt="FunClash" width="88">
+<img src="https://farfarfun.com/brand/png/icon/funclash-256.png" alt="FunClash" width="88">
 
 # FunClash
 
