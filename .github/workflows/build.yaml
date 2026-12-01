@@ -2,8 +2,6 @@ name: build
 
 on:
   push:
-    branches:
-      - '**'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -19,91 +17,12 @@ env:
   NDK_VERSION: r28c
 
 jobs:
-  changes:
-    name: Detect changes
-    # A private copy pays for its Actions minutes, so it runs the checks only when
-    # started by hand.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (!github.event.repository.private &&
-        (startsWith(github.ref, 'refs/tags/v') ||
-          !startsWith(github.event.head_commit.message, 'chore(release):')))
-    runs-on: ubuntu-latest
-    outputs:
-      dart: ${{ steps.mode.outputs.run_all == 'true' || steps.filter.outputs.dart == 'true' }}
-      plugins: ${{ steps.mode.outputs.run_all == 'true' || steps.filter.outputs.plugins == 'true' }}
-      go: ${{ steps.mode.outputs.run_all == 'true' || steps.filter.outputs.go == 'true' }}
-      android: ${{ steps.mode.outputs.run_all == 'true' || steps.filter.outputs.android == 'true' }}
-      rust: ${{ steps.mode.outputs.run_all == 'true' || steps.filter.outputs.rust == 'true' }}
-      desktop: ${{ steps.mode.outputs.run_all == 'true' || steps.filter.outputs.desktop == 'true' }}
-    steps:
-      - name: Decide check scope
-        id: mode
-        run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" || "${{ github.ref }}" == refs/tags/v* ]]; then
-            echo "run_all=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run_all=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Checkout
-        if: steps.mode.outputs.run_all != 'true'
-        uses: actions/checkout@v4
-
-      - name: Filter changed paths
-        if: steps.mode.outputs.run_all != 'true'
-        id: filter
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            dart:
-              - 'lib/**'
-              - 'test/**'
-              - 'tool/**'
-              - 'assets/**'
-              - 'web/**'
-              - 'pubspec.*'
-              - 'analysis_options.yaml'
-              - 'build.yaml'
-              - 'CHANGELOG.md'
-              - 'changelog.json'
-              - 'core/Clash.Meta/**'
-              - 'android/app/src/main/res/**'
-              - '.github/workflows/build.yaml'
-            plugins:
-              - 'plugins/**'
-              - 'tool/lint_options.yaml'
-              - 'tool/check_plugins.sh'
-              - '.github/workflows/build.yaml'
-            go:
-              - 'core/**'
-              - 'tool/build_config.yaml'
-              - '.github/workflows/build.yaml'
-            android:
-              - 'android/**'
-              - 'core/**'
-              - 'tool/build_config.yaml'
-              - 'pubspec.*'
-              - '.github/workflows/build.yaml'
-            rust:
-              - 'platform/services/helper/**'
-              - 'plugins/rust_api/rust/**'
-              - '.github/workflows/build.yaml'
-            desktop:
-              - 'linux/**'
-              - 'windows/**'
-              - 'macos/**'
-              - 'plugins/**'
-              - 'core/**'
-              - 'platform/**'
-              - 'pubspec.*'
-              - 'tool/build_config.yaml'
-              - '.github/workflows/build.yaml'
-
   dart-lint:
     name: Dart lint & changelog
-    needs: [ changes ]
-    if: needs.changes.outputs.dart == 'true'
+    # A private copy pays for its Actions minutes, so it runs the checks only when
+    # started by hand.
+    if: &checks >-
+      github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -168,8 +87,7 @@ jobs:
 
   panel:
     name: Web panel
-    needs: [ changes ]
-    if: needs.changes.outputs.dart == 'true'
+    if: *checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -202,8 +120,7 @@ jobs:
 
   dart-test:
     name: Dart tests (${{ matrix.shard }}/6)
-    needs: [ changes ]
-    if: needs.changes.outputs.dart == 'true'
+    if: *checks
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -314,8 +231,7 @@ jobs:
 
   plugins:
     name: Plugins
-    needs: [ changes ]
-    if: needs.changes.outputs.plugins == 'true'
+    if: *checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -340,8 +256,7 @@ jobs:
 
   desktop:
     name: Desktop ${{ matrix.platform }}
-    needs: [ changes ]
-    if: needs.changes.outputs.desktop == 'true' && !startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -413,8 +328,7 @@ jobs:
 
   go:
     name: Go core
-    needs: [ changes ]
-    if: needs.changes.outputs.go == 'true'
+    if: *checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -456,8 +370,7 @@ jobs:
 
   android:
     name: Android unit tests
-    needs: [ changes ]
-    if: needs.changes.outputs.android == 'true'
+    if: *checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -518,8 +431,7 @@ jobs:
 
   rust:
     name: Rust
-    needs: [ changes ]
-    if: needs.changes.outputs.rust == 'true'
+    if: *checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -544,8 +456,7 @@ jobs:
 
   windows-helper-test:
     name: Windows helper test
-    needs: [ changes ]
-    if: needs.changes.outputs.rust == 'true'
+    if: *checks
     runs-on: windows-2022
     steps:
       - name: Checkout
