@@ -4,7 +4,7 @@ A multi-platform proxy client based on ClashMeta. Simple to use, open source and
 
 <div align="center">
 
-<img src="assets/images/icon.png" alt="FunClash" width="88">
+<img src="https://farfarfun.com/brand/png/icon/funclash-256.png" alt="FunClash" width="88">
 
 [简体中文](README.md) · **English**
 
