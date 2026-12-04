@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.27 (2026-12-05)
+
+**Bug Fixes**
+
+- **core,panel** Keep LAN panel reachable when TUN is enabled (9ad431b)
+
 ## v1.0.26 (2026-12-01)
 
 **Bug Fixes**

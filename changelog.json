@@ -2,6 +2,24 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "1.0.27",
+      "tag": "v1.0.27",
+      "date": "2026-12-05",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "9ad431b",
+              "scope": "core,panel",
+              "text": "Keep LAN panel reachable when TUN is enabled"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.26",
       "tag": "v1.0.26",
       "date": "2026-12-01",
