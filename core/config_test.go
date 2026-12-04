@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -27,8 +28,13 @@ import (
 func withCurrentConfig(t *testing.T, cfg *config.Config) {
 	t.Helper()
 	previous := currentConfig
+	previousPanelPort := excludedPanelPort
 	currentConfig = cfg
-	t.Cleanup(func() { currentConfig = previous })
+	excludedPanelPort = 0
+	t.Cleanup(func() {
+		currentConfig = previous
+		excludedPanelPort = previousPanelPort
+	})
 }
 
 func TestRouteConfigCarriesControllerCredentials(t *testing.T) {
@@ -262,6 +268,40 @@ func TestUpdateConfigDecodesTheTunSettingsTheHostSends(t *testing.T) {
 	}
 	if len(tun.RouteExcludeAddress) != 1 || tun.RouteExcludeAddress[0] != netip.MustParsePrefix("10.0.0.0/8") {
 		t.Errorf("RouteExcludeAddress = %v", tun.RouteExcludeAddress)
+	}
+}
+
+func TestUpdateConfigTracksPanelPortExclusionInTun(t *testing.T) {
+	cfg := &config.Config{General: &config.General{}, Controller: &config.Controller{}}
+	cfg.General.Tun.ExcludeSrcPort = []uint16{22}
+	cfg.General.Tun.ExcludeDstPort = []uint16{22}
+	withCurrentConfig(t, cfg)
+
+	first := uint16(47891)
+	if err := updateConfig(&UpdateParams{PanelPort: &first}); err != nil {
+		t.Fatalf("first updateConfig error: %v", err)
+	}
+	if !slices.Equal(currentConfig.General.Tun.ExcludeSrcPort, []uint16{22, 47891}) ||
+		!slices.Equal(currentConfig.General.Tun.ExcludeDstPort, []uint16{22, 47891}) {
+		t.Fatalf("after enabling panel: src=%v dst=%v", currentConfig.General.Tun.ExcludeSrcPort, currentConfig.General.Tun.ExcludeDstPort)
+	}
+
+	second := uint16(48000)
+	if err := updateConfig(&UpdateParams{PanelPort: &second}); err != nil {
+		t.Fatalf("second updateConfig error: %v", err)
+	}
+	if !slices.Equal(currentConfig.General.Tun.ExcludeSrcPort, []uint16{22, 48000}) ||
+		!slices.Equal(currentConfig.General.Tun.ExcludeDstPort, []uint16{22, 48000}) {
+		t.Fatalf("after changing port: src=%v dst=%v", currentConfig.General.Tun.ExcludeSrcPort, currentConfig.General.Tun.ExcludeDstPort)
+	}
+
+	disabled := uint16(0)
+	if err := updateConfig(&UpdateParams{PanelPort: &disabled}); err != nil {
+		t.Fatalf("disable updateConfig error: %v", err)
+	}
+	if !slices.Equal(currentConfig.General.Tun.ExcludeSrcPort, []uint16{22}) ||
+		!slices.Equal(currentConfig.General.Tun.ExcludeDstPort, []uint16{22}) {
+		t.Fatalf("after disabling panel: src=%v dst=%v", currentConfig.General.Tun.ExcludeSrcPort, currentConfig.General.Tun.ExcludeDstPort)
 	}
 }
 

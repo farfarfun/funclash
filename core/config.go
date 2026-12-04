@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -27,8 +28,9 @@ import (
 )
 
 var (
-	configMu      sync.Mutex
-	currentConfig *config.Config
+	configMu          sync.Mutex
+	currentConfig     *config.Config
+	excludedPanelPort uint16
 
 	errConfigNotApplied = errors.New("config is not applied")
 	errNotInitialized   = errors.New("not initialized")
@@ -132,6 +134,9 @@ func applyConfig(params *SetupParams) error {
 		cfg = fallback
 	}
 
+	if excludedPanelPort != 0 {
+		syncPanelPortExclusion(&cfg.General.Tun, 0, excludedPanelPort)
+	}
 	currentConfig = cfg
 	hub.ApplyConfig(cfg)
 	patchSelectGroup(params.SelectedMap)
@@ -187,6 +192,10 @@ func updateConfig(params *UpdateParams) error {
 	if params.Tun != nil {
 		patchTun(&general.Tun, params.Tun)
 	}
+	if params.PanelPort != nil {
+		syncPanelPortExclusion(&general.Tun, excludedPanelPort, *params.PanelPort)
+		excludedPanelPort = *params.PanelPort
+	}
 	patchController(params)
 	if params.Authentication != nil {
 		applyAuthentication(currentConfig, *params.Authentication)
@@ -235,6 +244,30 @@ func patchTun(target *LC.Tun, params *tunSchema) {
 	if params.RouteExcludeAddress != nil {
 		target.RouteExcludeAddress = *params.RouteExcludeAddress
 	}
+}
+
+func syncPanelPortExclusion(target *LC.Tun, previous, next uint16) {
+	if previous != 0 && previous != next {
+		target.ExcludeSrcPort = removePort(target.ExcludeSrcPort, previous)
+		target.ExcludeDstPort = removePort(target.ExcludeDstPort, previous)
+	}
+	if next != 0 {
+		target.ExcludeSrcPort = appendPortUnique(target.ExcludeSrcPort, next)
+		target.ExcludeDstPort = appendPortUnique(target.ExcludeDstPort, next)
+	}
+}
+
+func removePort(ports []uint16, target uint16) []uint16 {
+	return slices.DeleteFunc(slices.Clone(ports), func(port uint16) bool {
+		return port == target
+	})
+}
+
+func appendPortUnique(ports []uint16, target uint16) []uint16 {
+	if slices.Contains(ports, target) {
+		return ports
+	}
+	return append(slices.Clone(ports), target)
 }
 
 func routeConfig(cfg *config.Config) *route.Config {

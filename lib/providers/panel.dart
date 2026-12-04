@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:funclash/common/common.dart';
 import 'package:funclash/enum/enum.dart';
+import 'package:funclash/providers/action.dart';
+import 'package:funclash/providers/config.dart';
+import 'package:funclash/providers/state.dart';
 import 'package:funclash/remote/panel_host.dart';
 import 'package:funclash/remote/panel_installer.dart';
 import 'package:funclash/remote/panel_settings.dart';
@@ -42,12 +47,18 @@ class PanelSetting extends _$PanelSetting {
     if (host == null) {
       return;
     }
+    final previous = host.settings;
     try {
       await host.apply(settings);
     } catch (error) {
       reportPanelSettingsSaveFailure(error);
     } finally {
       state = host.settings;
+    }
+    if ((previous.isUsable != state.isUsable || previous.port != state.port) &&
+        ref.read(isStartProvider) &&
+        ref.read(patchClashConfigProvider).tun.enable) {
+      unawaited(ref.read(setupActionProvider.notifier).updateConfigDebounce());
     }
   }
 

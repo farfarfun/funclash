@@ -157,6 +157,13 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     if (mounted) {
       ref.read(panelSettingProvider.notifier).syncFromHost();
       ref.read(panelInstallProvider.notifier).syncFromHost();
+      if (panel.settings.isUsable &&
+          ref.read(isStartProvider) &&
+          ref.read(patchClashConfigProvider).tun.enable) {
+        unawaited(
+          ref.read(setupActionProvider.notifier).updateConfigDebounce(),
+        );
+      }
       if (panel.settings.enabled) {
         await ref.read(panelInstallProvider.notifier).install();
       }

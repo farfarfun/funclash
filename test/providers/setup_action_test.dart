@@ -1527,4 +1527,28 @@ void main() {
       },
     );
   });
+
+  group('excludePanelPortInTun', () {
+    test('adds panel port to src and dst exclusions without duplicates', () {
+      final raw = <String, dynamic>{
+        'tun': {
+          'exclude-src-port': [22, '47891'],
+          'exclude-dst-port': [53],
+        },
+      };
+
+      final updated = excludePanelPortInTun(raw, 47891);
+      final tun = updated['tun'] as Map<String, dynamic>;
+
+      expect(tun['exclude-src-port'], [22, 47891]);
+      expect(tun['exclude-dst-port'], [53, 47891]);
+    });
+
+    test('ignores ports outside the valid TCP range', () {
+      final raw = <String, dynamic>{'mode': 'rule'};
+
+      expect(excludePanelPortInTun(raw, 0), raw);
+      expect(excludePanelPortInTun(raw, 70000), raw);
+    });
+  });
 }

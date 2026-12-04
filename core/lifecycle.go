@@ -94,6 +94,7 @@ func handleShutdown() bool {
 	updater.StopGeoUpdater()
 	executor.Shutdown()
 	currentConfig = nil
+	excludedPanelPort = 0
 	isInit.Store(false)
 	configMu.Unlock()
 

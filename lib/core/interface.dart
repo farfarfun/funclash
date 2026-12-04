@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:funclash/common/common.dart';
 import 'package:funclash/enum/enum.dart';
 import 'package:funclash/models/models.dart';
+import 'package:funclash/remote/panel_host.dart';
 
 import 'desktop/model.dart';
 import 'method.dart';
@@ -274,9 +275,14 @@ abstract class CoreHandlerInterface with CoreInterface {
 
   @override
   Future<String> updateConfig(UpdateParams updateParams) async {
+    final arguments = updateParams.toJson();
+    final panel = panelHost?.settings;
+    if (panel != null) {
+      arguments['panel-port'] = panel.isUsable ? panel.port : 0;
+    }
     return _invokeMessage(
       method: CoreMethod.updateConfig,
-      arguments: updateParams.toJson(),
+      arguments: arguments,
     );
   }
 

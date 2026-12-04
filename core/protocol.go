@@ -114,6 +114,7 @@ type UpdateParams struct {
 	GeoUpdateInterval  *int               `json:"geo-update-interval"`
 	GeoXUrl            map[string]string  `json:"geox-url"`
 	SkipCertVerify     *bool              `json:"skip-cert-verify"`
+	PanelPort          *uint16            `json:"panel-port,omitempty"`
 }
 
 type tunSchema struct {
