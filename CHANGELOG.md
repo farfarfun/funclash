@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.28 (2026-12-05)
+
+**Bug Fixes**
+
+- **core,panel** Avoid lazily initializing panelHost inside updateConfig (5361033)
+
 ## v1.0.27 (2026-12-05)
 
 **Bug Fixes**

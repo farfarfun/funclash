@@ -2,6 +2,24 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "1.0.28",
+      "tag": "v1.0.28",
+      "date": "2026-12-05",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "5361033",
+              "scope": "core,panel",
+              "text": "Avoid lazily initializing panelHost inside updateConfig"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.27",
       "tag": "v1.0.27",
       "date": "2026-12-05",
