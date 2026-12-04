@@ -276,7 +276,7 @@ abstract class CoreHandlerInterface with CoreInterface {
   @override
   Future<String> updateConfig(UpdateParams updateParams) async {
     final arguments = updateParams.toJson();
-    final panel = panelHost?.settings;
+    final panel = initializedPanelHost?.settings;
     if (panel != null) {
       arguments['panel-port'] = panel.isUsable ? panel.port : 0;
     }

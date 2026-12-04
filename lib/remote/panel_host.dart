@@ -139,14 +139,21 @@ final panelCoreBridge = panelSupported
     ? PanelCoreBridge(core: coreService)
     : null;
 
-final panelHost = panelSupported
-    ? PanelHost(
-        handlers: [
-          panelCoreBridge!,
-          PanelEventBridge(),
-          PanelDatabaseBridge(),
-          PanelFileBridge(),
-          panelConfigBridge!,
-        ],
-      )
-    : null;
+PanelHost? _panelHost;
+
+PanelHost? get initializedPanelHost => _panelHost;
+
+PanelHost? get panelHost {
+  if (!panelSupported) {
+    return null;
+  }
+  return _panelHost ??= PanelHost(
+    handlers: [
+      panelCoreBridge!,
+      PanelEventBridge(),
+      PanelDatabaseBridge(),
+      PanelFileBridge(),
+      panelConfigBridge!,
+    ],
+  );
+}
