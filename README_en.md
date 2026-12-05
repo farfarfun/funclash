@@ -106,12 +106,12 @@ FunClash --headless --accept-disclaimer
 FunClash --panel-url
 ```
 
-The default port is `47891`. Replace `127.0.0.1` in the printed link with the server IP, retain `#token=…`, and
-open it in current Chrome/Edge. Allow TCP 47891 through the host firewall as needed. Panel and LAN defaults apply
+The default port is `8818`. Replace `127.0.0.1` in the printed link with the server IP, retain `#token=…`, and
+open it in current Chrome/Edge. Allow TCP 8818 through the host firewall as needed. Panel and LAN defaults apply
 only to fresh settings; upgrades preserve your choices. Stop FunClash before changing saved settings from the CLI:
 
 ```bash
-FunClash --panel --allow-lan --panel-port 47891 --panel-url
+FunClash --panel --allow-lan --panel-port 8818 --panel-url
 FunClash --no-allow-lan --panel-url
 FunClash --no-panel --panel-url
 ```

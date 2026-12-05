@@ -124,7 +124,7 @@ const rulesProviderDirectoryName = 'rules';
 
 const localhost = '127.0.0.1';
 const anyAddress = '0.0.0.0';
-const panelPort = 47891;
+const panelPort = 8818;
 const panelBridgePath = '/bridge';
 const clashConfigKey = 'clash_config';
 const configKey = 'config';

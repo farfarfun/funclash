@@ -99,13 +99,13 @@ FunClash --headless --accept-disclaimer
 FunClash --panel-url
 ```
 
-默认端口为 `47891`。在另一台电脑上把输出链接中的 `127.0.0.1` 换成服务器 IP，保留
-`#token=…`，使用新版 Chrome/Edge 打开，并按需放行服务器防火墙的 TCP 47891。
+默认端口为 `8818`。在另一台电脑上把输出链接中的 `127.0.0.1` 换成服务器 IP，保留
+`#token=…`，使用新版 Chrome/Edge 打开，并按需放行服务器防火墙的 TCP 8818。
 面板和局域网默认开启仅针对首次配置；升级保留原来的开关状态。终端可修改已保存的设置：
 
 ```bash
 # 先停止正在运行的 FunClash，再修改设置并退出
-FunClash --panel --allow-lan --panel-port 47891 --panel-url
+FunClash --panel --allow-lan --panel-port 8818 --panel-url
 FunClash --no-allow-lan --panel-url
 FunClash --no-panel --panel-url
 ```

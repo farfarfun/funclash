@@ -55,6 +55,6 @@ with tempfile.TemporaryDirectory(prefix='funclash-headless-') as data:
         link = subprocess.run(command(*args), env=env, capture_output=True,
                               text=True, timeout=30)
         assert link.returncode == 0, link.stdout + link.stderr
-        assert 'http://127.0.0.1:47891/' in link.stdout, link.stdout
+        assert 'http://127.0.0.1:8818/' in link.stdout, link.stdout
         assert '#token=' in link.stdout, link.stdout
 print('Headless consent, startup, locking and panel CLI checks passed')

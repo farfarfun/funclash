@@ -41,8 +41,8 @@ void main() {
   group('bridgeBeside', () {
     test('is the bridge path on the page own host and port', () {
       expect(
-        bridgeBeside(Uri.parse('http://127.0.0.1:47891/?a=b#token=t')),
-        Uri.parse('ws://127.0.0.1:47891$panelBridgePath'),
+        bridgeBeside(Uri.parse('http://127.0.0.1:8818/?a=b#token=t')),
+        Uri.parse('ws://127.0.0.1:8818$panelBridgePath'),
       );
     });
 

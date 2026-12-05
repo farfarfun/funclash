@@ -277,12 +277,12 @@ func TestUpdateConfigTracksPanelPortExclusionInTun(t *testing.T) {
 	cfg.General.Tun.ExcludeDstPort = []uint16{22}
 	withCurrentConfig(t, cfg)
 
-	first := uint16(47891)
+	first := uint16(8818)
 	if err := updateConfig(&UpdateParams{PanelPort: &first}); err != nil {
 		t.Fatalf("first updateConfig error: %v", err)
 	}
-	if !slices.Equal(currentConfig.General.Tun.ExcludeSrcPort, []uint16{22, 47891}) ||
-		!slices.Equal(currentConfig.General.Tun.ExcludeDstPort, []uint16{22, 47891}) {
+	if !slices.Equal(currentConfig.General.Tun.ExcludeSrcPort, []uint16{22, 8818}) ||
+		!slices.Equal(currentConfig.General.Tun.ExcludeDstPort, []uint16{22, 8818}) {
 		t.Fatalf("after enabling panel: src=%v dst=%v", currentConfig.General.Tun.ExcludeSrcPort, currentConfig.General.Tun.ExcludeDstPort)
 	}
 

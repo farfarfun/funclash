@@ -1532,16 +1532,16 @@ void main() {
     test('adds panel port to src and dst exclusions without duplicates', () {
       final raw = <String, dynamic>{
         'tun': {
-          'exclude-src-port': [22, '47891'],
+          'exclude-src-port': [22, '8818'],
           'exclude-dst-port': [53],
         },
       };
 
-      final updated = excludePanelPortInTun(raw, 47891);
+      final updated = excludePanelPortInTun(raw, 8818);
       final tun = updated['tun'] as Map<String, dynamic>;
 
-      expect(tun['exclude-src-port'], [22, 47891]);
-      expect(tun['exclude-dst-port'], [53, 47891]);
+      expect(tun['exclude-src-port'], [22, 8818]);
+      expect(tun['exclude-dst-port'], [53, 8818]);
     });
 
     test('ignores ports outside the valid TCP range', () {
