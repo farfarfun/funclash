@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.29 (2026-12-05)
+
+**Features**
+
+- **panel** Change default remote panel port to 8818 (371eb45)
+
 ## v1.0.28 (2026-12-05)
 
 **Bug Fixes**
