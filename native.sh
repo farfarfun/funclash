@@ -62,7 +62,7 @@ if [[ $local_host == true ]]; then
   codesign --force --sign - --entitlements "$assembly/macos/Child.entitlements" "$cli"
 fi
 if [[ $edition == full ]]; then
-  flutter build web --release --wasm --no-web-resources-cdn
+  flutter build web --release --no-web-resources-cdn
   cp -R build/web "$resources/web"
 fi
 plutil -replace NSLocalNetworkUsageDescription -string 'Connect to FunClash devices on your local network.' "$app/Contents/Info.plist"
