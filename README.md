@@ -11,6 +11,6 @@ Assembly files for the [FunClash workspace](https://github.com/farfarfun/funclas
 | `android-controller` | Flutter app with no VPN component |
 | Linux | CLI and Web panel together, CLI alone, or a separately installable panel |
 
-`native.sh` assembles a new platform template in the runner's temporary directory. The Android manifest and channel adapter attach the VPN host from the API repository. Mac entitlements allow network access by the app and its managed child. Native artifacts are for testing with development signatures. `linux.sh` combines independently built server and panel artifacts.
+`native.sh` assembles a new platform template in the runner's temporary directory. The Android manifest and channel adapter attach the VPN host from the API repository. Mac entitlements allow network access by the app and its managed child. macOS bundles use ad hoc signing. The Android release job signs the APKs in a separate job and checks the certificate fingerprint. `linux.sh` combines independently built server and panel artifacts.
 
 This assembly tree is MIT licensed. Earlier releases retain their original terms.
