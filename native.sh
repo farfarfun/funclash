@@ -10,7 +10,7 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/funclash.XXXXXXXX")
 flutter create --empty --no-pub --org com.farfarfun --project-name funclash \
   --platforms="$platform" "$work/app"
 cd "$work/app"
-cp -R "$client"/{web,lib,l10n.yaml,pubspec.yaml,pubspec.lock,LICENSE} .
+cp -R "$client"/{web,lib,assets,build.yaml,analysis_options.yaml,tool,pubspec.yaml,pubspec.lock,LICENSE} .
 if [[ $platform == macos ]]; then
   cp "$assembly/macos/Release.entitlements" macos/Runner/
   icons=macos/Runner/Assets.xcassets/AppIcon.appiconset
@@ -35,7 +35,8 @@ if [[ $platform == android && $local_host == true ]]; then
   cp "$root/products/libfunclash_android.so" "$jni/"
 fi
 flutter pub get --enforce-lockfile
-flutter gen-l10n
+dart run intl_utils:generate
+dart run build_runner build
 flag=--dart-define=FUNCLASH_LOCAL=$local_host
 if [[ $platform == android ]]; then
   mkdir -p android/app/src/main/assets
@@ -63,6 +64,7 @@ if [[ $local_host == true ]]; then
 fi
 if [[ $edition == full ]]; then
   flutter build web --release --no-web-resources-cdn
+  cp LICENSE build/web/
   cp -R build/web "$resources/web"
 fi
 plutil -replace NSLocalNetworkUsageDescription -string 'Connect to FunClash devices on your local network.' "$app/Contents/Info.plist"
