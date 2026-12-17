@@ -1,0 +1,11 @@
+.dart_tool/
+build/
+.flutter-plugins-dependencies
+android/local.properties
+android/.gradle/
+android/app/*.jks
+android/key.properties
+**/flutter/ephemeral/
+**/Flutter/ephemeral/
+android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+android/app/src/main/jniLibs/
