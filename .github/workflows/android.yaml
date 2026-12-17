@@ -1,0 +1,92 @@
+name: Android release
+run-name: Android ARM64 · ${{ inputs.workspace }}
+on:
+  workflow_dispatch:
+    inputs:
+      workspace:
+        description: Full commit of the funclash-dev workspace
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: farfarfun/funclash-dev
+          ref: ${{ inputs.workspace }}
+          submodules: true
+          persist-credentials: false
+      - name: Check assembly revision
+        env:
+          WORKSPACE: ${{ inputs.workspace }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$WORKSPACE"
+          test "$(git -C apps/funclash rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          shared-key: android-arm64
+      - name: Build VPN service
+        run: |
+          rustup target add aarch64-linux-android
+          toolchain="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$toolchain/aarch64-linux-android26-clang"
+          export AR_aarch64_linux_android="$toolchain/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cargo build --target aarch64-linux-android --locked --release -p funclash-android
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          cache: true
+      - name: Assemble release APK
+        run: ANDROID_RELEASE=true bash apps/funclash/native.sh android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-apk
+          path: dist/*.apk
+          retention-days: 1
+          if-no-files-found: error
+  sign:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned-apk
+          path: unsigned
+      - name: Sign and verify the APK
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          EXPECTED: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          apk=$(basename unsigned/*.apk)
+          unzip -Z1 "unsigned/$apk" | grep -Fx lib/arm64-v8a/libfunclash_android.so
+          mkdir dist
+          "$tools" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD --out "dist/$apk" "unsigned/$apk"
+          actual=$("$tools" verify --print-certs "dist/$apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')
+          test -n "$actual"
+          test "${actual,,}" = "${EXPECTED,,}"
+          "${tools%/*}/zipalign" -c -P 16 4 "dist/$apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-signed
+          path: dist/*.apk
+          if-no-files-found: error

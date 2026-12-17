@@ -11,7 +11,7 @@ root=$PWD
 assembly=$root/apps/funclash
 client=$root/apps/funclash-client
 work=$(mktemp -d "${RUNNER_TEMP:?}/funclash.XXXXXXXX")
-version=$(awk '/^version:/{split($2,v,"+"); print v[1]}' "$client/pubspec.yaml")
+version=$(awk '/^version:/{print $2}' "$client/pubspec.yaml" | cut -d+ -f1)
 test -n "$version"
 mkdir -p "$root/dist"
 flutter create --empty --no-pub --org com.farfarfun --project-name funclash \
@@ -39,8 +39,13 @@ if [[ $platform == android ]]; then
   if [[ $local_host == true ]]; then
     cp "$root/apps/funroute/LICENSE" android/app/src/main/assets/FunRoute-LICENSE
   fi
-  flutter build apk --debug --target-platform android-arm64 "$flag"
-  cp build/app/outputs/flutter-apk/app-debug.apk "$output-arm64-debug.apk"
+  if [[ ${ANDROID_RELEASE:-false} == true ]]; then
+    flutter build apk --release --target-platform android-arm64 "$flag"
+    cp build/app/outputs/flutter-apk/app-release.apk "$output-arm64.apk"
+  else
+    flutter build apk --debug --target-platform android-arm64 "$flag"
+    cp build/app/outputs/flutter-apk/app-debug.apk "$output-arm64-debug.apk"
+  fi
   exit 0
 fi
 flutter build macos --release "$flag"
