@@ -17,3 +17,5 @@
 本仓库负责产品组装和正式下载。开发入口在 [funclash-dev](https://github.com/farfarfun/funclash-dev)，前端、服务与命令行分别维护在 [funclash-client](https://github.com/farfarfun/funclash-client)、[funclash-api](https://github.com/farfarfun/funclash-api) 和 [funclash-cli](https://github.com/farfarfun/funclash-cli)。FunRoute 为私有内核。
 
 本仓库的自有代码采用 [MIT](LICENSE)，历史版本与第三方组件按各自许可授权。
+
+Mac、Android 和网页沿用 farfarfun 设计的 FunClash 品牌图标。品牌图形与第三方素材保留各自权利。

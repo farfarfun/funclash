@@ -13,9 +13,15 @@ cd "$work/app"
 cp -R "$client"/{web,lib,l10n.yaml,pubspec.yaml,pubspec.lock,LICENSE} .
 if [[ $platform == macos ]]; then
   cp "$assembly/macos/Release.entitlements" macos/Runner/
+  icons=macos/Runner/Assets.xcassets/AppIcon.appiconset
+  cp "$assembly"/macos/AppIcon/*.png "$icons/"
+  for file in "$icons"/*.png; do cmp "$file" "$assembly/macos/AppIcon/${file##*/}"; done
 else
   cp "$assembly/android/app/"{build.gradle.kts,proguard-rules.pro} android/app/
   cp "$assembly/android/app/src/main/AndroidManifest.xml" android/app/src/main/
+  for size in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+    rm "android/app/src/main/res/mipmap-$size/ic_launcher.png"
+  done
   cp -R "$assembly/android/app/src/main/res" android/app/src/main/
   if [[ $local_host == false ]]; then
     cp "$assembly/android/controller.xml" android/app/src/main/AndroidManifest.xml
@@ -74,6 +80,7 @@ trap 'hdiutil detach "$work/mount"' EXIT
 test "$(readlink "$work/mount/Applications")" = /Applications
 mounted="$work/mount/FunClash.app"
 codesign --verify --deep --strict "$mounted"
+test -s "$mounted/Contents/Resources/AppIcon.icns"
 if [[ $local_host == true ]]; then
   test -x "$mounted/Contents/MacOS/funclash-cli"
   "$mounted/Contents/MacOS/funclash-proxy" --self-test
