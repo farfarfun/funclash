@@ -74,6 +74,12 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "$KEYSTORE" | base64 --decode > "$key"
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          echo "Checking the configured signing certificate"
+          fingerprint=$(keytool -exportcert -keystore "$key" -alias "$KEY_ALIAS" -storepass:env STORE_PASSWORD | sha256sum | cut -d' ' -f1)
+          if [[ "$fingerprint" != "${EXPECTED,,}" ]]; then
+            echo "::error::The release keystore does not match the pinned certificate"
+            exit 1
+          fi
           mkdir dist
           for file in unsigned/*.apk; do
             apk=$(basename "$file")
@@ -82,11 +88,20 @@ jobs:
             else
               unzip -Z1 "$file" | grep -Fx lib/arm64-v8a/libfunclash_android.so
             fi
+            echo "Aligning $apk before signing"
+            "${tools%/*}/zipalign" -f -P 16 4 "$file" "$RUNNER_TEMP/aligned.apk"
+            echo "Signing $apk"
             "$tools" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD \
-              --key-pass env:KEY_PASSWORD --out "dist/$apk" "unsigned/$apk"
-            actual=$("$tools" verify --print-certs "dist/$apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')
-            test -n "$actual"
-            test "${actual,,}" = "${EXPECTED,,}"
+              --key-pass env:KEY_PASSWORD --out "dist/$apk" "$RUNNER_TEMP/aligned.apk"
+            echo "Checking the signature and certificate for $apk"
+            "$tools" verify --verbose --print-certs "dist/$apk" > "$RUNNER_TEMP/report"
+            grep -iE 'certificate SHA-256 digest:' "$RUNNER_TEMP/report"
+            actual=$(awk '/certificate SHA-256 digest:/ && !/Source Stamp/ {print tolower($NF)}' "$RUNNER_TEMP/report" | sort -u)
+            if [[ "$actual" != "$fingerprint" ]]; then
+              echo "::error::APK signer does not match the release certificate"
+              exit 1
+            fi
+            echo "Checking 16 KB alignment for $apk"
             "${tools%/*}/zipalign" -c -P 16 4 "dist/$apk"
           done
       - uses: actions/upload-artifact@v7
