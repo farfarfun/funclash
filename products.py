@@ -19,10 +19,10 @@ RESERVED = {
     "store": "应用商店分发版",
 }
 TARGETS = {
-    ("macos", "arm64"): ("Mac · Apple Silicon", ("full", "lite", "controller"), ("dmg", "zip")),
-    ("android", "arm64"): ("Android 8+ · ARM64", ("full", "controller"), ("apk",)),
-    ("linux", "x64"): ("Linux / NAS · x64", ("full", "lite"), ("tar.gz",)),
-    ("linux", "arm64"): ("Linux / NAS · ARM64", ("full", "lite"), ("tar.gz",)),
+    ("macos", "arm64"): ("**macOS** · Apple Silicon", ("full", "lite", "controller"), ("dmg", "zip")),
+    ("android", "arm64"): ("**Android** · ARM64", ("full", "controller"), ("apk",)),
+    ("linux", "x64"): ("**Linux / NAS** · x64", ("full", "lite"), ("tar.gz",)),
+    ("linux", "arm64"): ("**Linux / NAS** · ARM64", ("full", "lite"), ("tar.gz",)),
     ("web", "any"): ("Web · 通用", ("panel",), ("zip",)),
 }
 
@@ -36,17 +36,28 @@ def products(version):
 
 def downloads(version, catalog):
     url = f"https://github.com/farfarfun/funclash/releases/download/v{version}"
-    print(f"## 下载 v{version}\n")
-    print("| 平台 | " + " | ".join(f"{label} `{key}`" for key, label in EDITIONS.items()) + " |")
-    print("| --- " * (1 + len(EDITIONS)) + "|")
-    for (platform, arch), (label, _, _) in TARGETS.items():
-        row = [label]
-        for edition in EDITIONS:
-            files = catalog.get((platform, edition, arch), {})
-            row.append(" · ".join(f"[{ext.upper()}]({url}/{name})" for ext, name in files.items()) or "—")
-        print("| " + " | ".join(row) + " |")
-    print(f"\n[SHA-256 校验]({url}/SHA256SUMS) · [源码版本]({url}/commits.txt) · "
-          "[所有版本](https://github.com/farfarfun/funclash/releases)")
+
+    def link(label, name):
+        return f"[{label}]({url}/{name})"
+
+    print("## 下载\n")
+    print("| 设备 | 推荐安装 | 其他版本 |")
+    print("| :--- | :--- | :--- |")
+    for (platform, arch), (label, editions, formats) in TARGETS.items():
+        if platform == "web":
+            continue
+        primary = formats[0]
+        names = {"full": f"Full · {primary.upper()}", "lite": "Lite", "controller": "Controller"}
+        links = [link(names[edition], catalog[platform, edition, arch][primary]) for edition in editions]
+        print(f"| {label} | **{links[0]}** | {'　·　'.join(links[1:])} |")
+    panel = link("Web 面板 · ZIP", catalog["web", "panel", "any"]["zip"])
+    print(f"\n{panel}　·　{link('SHA-256 校验', 'SHA256SUMS')}　·　{link('构建版本', 'commits.txt')}")
+    alternatives = [link(edition.title(), files["zip"])
+                    for (platform, edition, _), files in catalog.items() if platform == "macos" and "zip" in files]
+    if alternatives:
+        print("\n<details>\n<summary>macOS 备用下载 · ZIP</summary>\n")
+        print("　·　".join(alternatives))
+        print("\n</details>")
 
 
 def main():
