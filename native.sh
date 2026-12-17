@@ -20,14 +20,20 @@ cd "$work/app"
 cp -R "$client"/{web,lib,l10n.yaml,pubspec.yaml,LICENSE} .
 if [[ $platform == macos ]]; then
   cp "$assembly/macos/Release.entitlements" macos/Runner/
-elif [[ $local_host == true ]]; then
+else
   cp "$assembly/android/app/"{build.gradle.kts,proguard-rules.pro} android/app/
   cp "$assembly/android/app/src/main/AndroidManifest.xml" android/app/src/main/
-  cp -R "$assembly/android/app/src/main/"{res,kotlin} android/app/src/main/
+  cp -R "$assembly/android/app/src/main/res" android/app/src/main/
+  if [[ $local_host == false ]]; then
+    cp "$assembly/android/controller.xml" android/app/src/main/AndroidManifest.xml
+  fi
+fi
+if [[ $platform == android && $local_host == true ]]; then
+  cp -R "$assembly/android/app/src/main/kotlin" android/app/src/main/
   cp "$root/apps/funclash-api/android/LocalVpn.kt" android/app/src/main/kotlin/com/farfarfun/funclash/
   jni=android/app/src/main/jniLibs/arm64-v8a
   mkdir -p "$jni"
-  cp "$root/target/aarch64-linux-android/release/libfunclash_android.so" "$jni/"
+  cp "$root/products/libfunclash_android.so" "$jni/"
 fi
 flutter pub get
 flutter gen-l10n
@@ -37,10 +43,10 @@ if [[ $platform == android ]]; then
   mkdir -p android/app/src/main/assets
   cp LICENSE android/app/src/main/assets/FunClash-LICENSE
   if [[ $local_host == true ]]; then
-    cp "$root/apps/funroute/LICENSE" android/app/src/main/assets/FunRoute-LICENSE
+    cp "$root/products/FunRoute-LICENSE" android/app/src/main/assets/FunRoute-LICENSE
   fi
   if [[ ${ANDROID_RELEASE:-false} == true ]]; then
-    flutter build apk --release --target-platform android-arm64 "$flag"
+    PROFILE="$profile" flutter build apk --release --target-platform android-arm64 "$flag"
     cp build/app/outputs/flutter-apk/app-release.apk "$output-arm64.apk"
   else
     flutter build apk --debug --target-platform android-arm64 "$flag"
@@ -54,8 +60,8 @@ resources=$app/Contents/Resources
 cp LICENSE "$resources/FunClash-LICENSE"
 if [[ $local_host == true ]]; then
   cli=$app/Contents/MacOS/funclash-cli
-  install -m 755 "$root/target/release/funclash-cli" "$cli"
-  cp "$root/apps/funroute/LICENSE" "$resources/FunRoute-LICENSE"
+  install -m 755 "$root/products/funclash-cli-macos-arm64" "$cli"
+  cp "$root/products/FunRoute-LICENSE" "$resources/FunRoute-LICENSE"
   codesign --force --sign - --entitlements "$assembly/macos/Child.entitlements" "$cli"
 fi
 if [[ $profile == macos ]]; then
