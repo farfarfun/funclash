@@ -13,7 +13,7 @@ android {
     }
     defaultConfig {
         applicationId = "com.farfarfun.funclash"
-        if (System.getenv("PROFILE") == "android-controller") applicationIdSuffix = ".controller"
+        if (System.getenv("EDITION") == "controller") applicationIdSuffix = ".controller"
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -1,23 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-profile=${1:?missing native profile}
-case "$profile" in
-  macos|macos-lite|android) local_host=true ;;
-  macos-controller|android-controller) local_host=false ;;
-  *) echo "Unknown profile" >&2; exit 2 ;;
-esac
-platform=${profile%%-*}
+platform=$1 edition=$2 arch=$3 output=$4
+local_host=true
+if [[ $edition == controller ]]; then local_host=false; fi
 root=$PWD
 assembly=$root/apps/funclash
 client=$root/apps/funclash-client
 work=$(mktemp -d "${RUNNER_TEMP:?}/funclash.XXXXXXXX")
-version=$(awk '/^version:/{print $2}' "$client/pubspec.yaml" | cut -d+ -f1)
-test -n "$version"
-mkdir -p "$root/dist"
 flutter create --empty --no-pub --org com.farfarfun --project-name funclash \
   --platforms="$platform" "$work/app"
 cd "$work/app"
-cp -R "$client"/{web,lib,l10n.yaml,pubspec.yaml,LICENSE} .
+cp -R "$client"/{web,lib,l10n.yaml,pubspec.yaml,pubspec.lock,LICENSE} .
 if [[ $platform == macos ]]; then
   cp "$assembly/macos/Release.entitlements" macos/Runner/
 else
@@ -35,23 +28,17 @@ if [[ $platform == android && $local_host == true ]]; then
   mkdir -p "$jni"
   cp "$root/products/libfunclash_android.so" "$jni/"
 fi
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter gen-l10n
 flag=--dart-define=FUNCLASH_LOCAL=$local_host
-output="$root/dist/FunClash-$version-$profile"
 if [[ $platform == android ]]; then
   mkdir -p android/app/src/main/assets
   cp LICENSE android/app/src/main/assets/FunClash-LICENSE
   if [[ $local_host == true ]]; then
     cp "$root/products/FunRoute-LICENSE" android/app/src/main/assets/FunRoute-LICENSE
   fi
-  if [[ ${ANDROID_RELEASE:-false} == true ]]; then
-    PROFILE="$profile" flutter build apk --release --target-platform android-arm64 "$flag"
-    cp build/app/outputs/flutter-apk/app-release.apk "$output-arm64.apk"
-  else
-    flutter build apk --debug --target-platform android-arm64 "$flag"
-    cp build/app/outputs/flutter-apk/app-debug.apk "$output-arm64-debug.apk"
-  fi
+  EDITION="$edition" flutter build apk --release --target-platform android-arm64 "$flag"
+  cp build/app/outputs/flutter-apk/app-release.apk "$output.apk"
   exit 0
 fi
 flutter build macos --release "$flag"
@@ -59,16 +46,43 @@ app=build/macos/Build/Products/Release/funclash.app
 resources=$app/Contents/Resources
 cp LICENSE "$resources/FunClash-LICENSE"
 if [[ $local_host == true ]]; then
+  helper=$app/Contents/MacOS/funclash-proxy
+  xcrun swiftc -O "$assembly/macos/proxy.swift" -o "$helper"
+  "$helper" --self-test
+  codesign --force --sign - "$helper"
   cli=$app/Contents/MacOS/funclash-cli
   install -m 755 "$root/products/funclash-cli-macos-arm64" "$cli"
   cp "$root/products/FunRoute-LICENSE" "$resources/FunRoute-LICENSE"
   codesign --force --sign - --entitlements "$assembly/macos/Child.entitlements" "$cli"
 fi
-if [[ $profile == macos ]]; then
+if [[ $edition == full ]]; then
   flutter build web --release --wasm --no-web-resources-cdn
   cp -R build/web "$resources/web"
 fi
 plutil -replace NSLocalNetworkUsageDescription -string 'Connect to FunClash devices on your local network.' "$app/Contents/Info.plist"
 codesign --force --sign - --entitlements "$assembly/macos/Release.entitlements" "$app"
 codesign --verify --deep --strict "$app"
-ditto -c -k --keepParent "$app" "$output-$(uname -m).zip"
+ditto -c -k --keepParent "$app" "$output.zip"
+test "$(uname -m)" = "$arch"
+mkdir "$work/image" "$work/mount"
+ditto "$app" "$work/image/FunClash.app"
+ln -s /Applications "$work/image/Applications"
+hdiutil create -volname "FunClash $edition" -srcfolder "$work/image" -fs HFS+ -format UDZO "$output.dmg"
+hdiutil verify "$output.dmg"
+hdiutil attach "$output.dmg" -readonly -nobrowse -mountpoint "$work/mount"
+trap 'hdiutil detach "$work/mount"' EXIT
+test "$(readlink "$work/mount/Applications")" = /Applications
+mounted="$work/mount/FunClash.app"
+codesign --verify --deep --strict "$mounted"
+if [[ $local_host == true ]]; then
+  test -x "$mounted/Contents/MacOS/funclash-cli"
+  "$mounted/Contents/MacOS/funclash-proxy" --self-test
+else
+  test ! -e "$mounted/Contents/MacOS/funclash-cli"
+  test ! -e "$mounted/Contents/MacOS/funclash-proxy"
+fi
+if [[ $edition == full ]]; then
+  test -f "$mounted/Contents/Resources/web/index.html"
+else
+  test ! -e "$mounted/Contents/Resources/web"
+fi

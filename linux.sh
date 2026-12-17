@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
-version=${1:?missing version}
-mkdir dist bundle
-unzip -q artifacts/flutter-panel/panel.zip -d bundle/web
-test -f bundle/web/index.html
+platform=$1 edition=$2 arch=$3 output=$4
+panel=artifacts/flutter-panel/panel.zip
+if [[ $platform == web ]]; then
+  cp "$panel" "$output.zip"
+  exit
+fi
+mkdir -p bundle
 cp apps/funclash-cli/{README.md,LICENSE} bundle/
-cp artifacts/funclash-cli-linux-x64/FunRoute-LICENSE bundle/
-for arch in arm64 x64; do
-  install -m 755 "artifacts/funclash-cli-linux-$arch/funclash-cli-linux-$arch" bundle/funclash-cli
-  tar -C bundle -czf "dist/FunClash-$version-linux-$arch.tar.gz" .
-  tar -C bundle -czf "dist/funclash-cli-$version-linux-$arch.tar.gz" funclash-cli README.md LICENSE FunRoute-LICENSE
-done
-cp artifacts/flutter-panel/panel.zip "dist/FunClash-$version-panel.zip"
+source_dir=artifacts/funclash-cli-linux-$arch
+cp "$source_dir/FunRoute-LICENSE" bundle/
+install -m 755 "$source_dir/funclash-cli-linux-$arch" bundle/funclash-cli
+parts=(funclash-cli README.md LICENSE FunRoute-LICENSE)
+if [[ $edition == full ]]; then
+  if [[ ! -d bundle/web ]]; then unzip -q "$panel" -d bundle/web; fi
+  test -f bundle/web/index.html
+  parts+=(web)
+fi
+tar -C bundle -czf "$output.tar.gz" "${parts[@]}"

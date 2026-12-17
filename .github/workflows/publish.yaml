@@ -17,7 +17,7 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Check the run, version and pinned assembly
@@ -39,7 +39,10 @@ jobs:
           git fetch --no-tags origin "refs/tags/$tag"
           test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$(gh api "$api/contents/apps/funclash?ref=$ref" --jq .sha)"
           test "$(gh api "$api/actions/runs/$RUN/artifacts" --jq '.artifacts[]|select(.name=="release-files")|.digest')" = "sha256:$SHA256"
-          gh api "$api/contents/docs/release-${tag#v}.md?ref=$ref" -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/notes.md"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse 'FETCH_HEAD^{commit}')"
+          python3 products.py table --version "${tag#v}" > "$RUNNER_TEMP/notes.md"
+          echo >> "$RUNNER_TEMP/notes.md"
+          gh api "$api/contents/docs/release-${tag#v}.md?ref=$ref" -H 'Accept: application/vnd.github.raw+json' >> "$RUNNER_TEMP/notes.md"
           echo "TAG=$tag" >> "$GITHUB_ENV"
       - name: Verify exact release files
         env:
@@ -47,6 +50,8 @@ jobs:
           SHA256: ${{ inputs.sha256 }}
         run: |
           bash receive.sh "$SHA256" dist
+          python3 products.py files --version "${TAG#v}" > "$RUNNER_TEMP/expected"
+          diff -u <(sort "$RUNNER_TEMP/expected") <(awk '{print $2}' dist/SHA256SUMS | sort)
           cd dist
           sha256sum --check --strict SHA256SUMS
           diff -u <(awk '{print $2}' SHA256SUMS | sort) <(ls -1A | grep -vx SHA256SUMS | sort)

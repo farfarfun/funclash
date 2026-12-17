@@ -15,7 +15,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: farfarfun/funclash-dev
           ref: ${{ inputs.workspace }}
@@ -32,21 +32,19 @@ jobs:
           PRODUCT_URL: ${{ secrets.FUNCLASH_ANDROID_URL }}
           SHA256: ${{ inputs.sha256 }}
         run: bash apps/funclash/receive.sh "$SHA256" products
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: '3.47.6'
           cache: true
       - name: Assemble release APK
-        env:
-          ANDROID_RELEASE: 'true'
         run: |
-          bash apps/funclash/native.sh android
-          bash apps/funclash/native.sh android-controller
-      - uses: actions/upload-artifact@v7
+          python3 apps/funclash/products.py build android full arm64
+          python3 apps/funclash/products.py build android controller arm64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: unsigned-apk
           path: dist/*.apk
@@ -56,7 +54,7 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: unsigned-apk
           path: unsigned
@@ -104,7 +102,7 @@ jobs:
             echo "Checking 16 KB alignment for $apk"
             "${tools%/*}/zipalign" -c -P 16 4 "dist/$apk"
           done
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-signed
           path: dist/*.apk
