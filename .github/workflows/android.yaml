@@ -1,5 +1,5 @@
 name: Android release
-run-name: Android ARM64 · ${{ inputs.workspace }}
+run-name: Android native · ${{ inputs.workspace }}
 on:
   workflow_dispatch:
     inputs:
@@ -27,27 +27,34 @@ jobs:
           test "$(git rev-parse HEAD)" = "$WORKSPACE"
           git submodule update --init apps/funclash apps/funclash-client apps/funclash-api
           test "$(git -C apps/funclash rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Verify the VPN library
+      - name: Verify unsigned native applications
         env:
           PRODUCT_URL: ${{ secrets.FUNCLASH_ANDROID_URL }}
           SHA256: ${{ inputs.sha256 }}
-        run: bash apps/funclash/receive.sh "$SHA256" products
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
-        with:
-          flutter-version: '3.47.6'
-          cache: true
-      - name: Assemble release APK
         run: |
-          python3 apps/funclash/products.py build android full arm64
-          python3 apps/funclash/products.py build android controller arm64
+          bash apps/funclash/receive.sh "$SHA256" products
+          { git ls-tree HEAD apps/; echo "$(git rev-parse HEAD) funclash-dev"; } | diff -u - products/commits.txt
+          python3 apps/funclash/products.py files | grep '\.apk$' | sort > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" <(cd products && ls -1 *.apk | sort)
+          IFS=+ read -r version number <<< "$(yq .version apps/funclash-client/pubspec.yaml)"
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          for file in products/*.apk; do
+            "${tools%/*}/aapt" dump badging "$file" > "$RUNNER_TEMP/badging"
+            grep -F "package: name='com.farfarfun.funclash' versionCode='$number' versionName='$version'" "$RUNNER_TEMP/badging"
+            case "$file" in
+              *-arm64.apk) abi=arm64-v8a ;;
+              *-arm.apk) abi=armeabi-v7a ;;
+              *-x64.apk) abi=x86_64 ;;
+              *) exit 1 ;;
+            esac
+            unzip -Z1 "$file" > "$RUNNER_TEMP/libs"
+            grep -Fx "lib/$abi/libfunclash_core.so" "$RUNNER_TEMP/libs"
+            grep -Fx "lib/$abi/libapp.so" "$RUNNER_TEMP/libs"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: unsigned-apk
-          path: dist/*.apk
+          path: products/*.apk
           retention-days: 1
           if-no-files-found: error
   sign:
@@ -81,11 +88,6 @@ jobs:
           mkdir dist
           for file in unsigned/*.apk; do
             apk=$(basename "$file")
-            if [[ $apk == *-controller-* ]]; then
-              if unzip -Z1 "$file" | grep -F libfunclash_android; then exit 1; fi
-            else
-              unzip -Z1 "$file" | grep -Fx lib/arm64-v8a/libfunclash_android.so
-            fi
             echo "Aligning $apk before signing"
             "${tools%/*}/zipalign" -f -P 16 4 "$file" "$RUNNER_TEMP/aligned.apk"
             echo "Signing $apk"

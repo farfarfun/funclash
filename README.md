@@ -1,16 +1,17 @@
 # FunClash
 
-在 Mac 和 Android 上使用本机代理，或用手机、桌面应用和浏览器管理多台 Mac、Linux 服务器及 NAS。
+v3 沿用 1.2.0 原生界面，在 Android、Windows、macOS 和 Linux 上管理本机代理与远程设备。
 
-**[选择版本并下载](https://github.com/farfarfun/funclash/releases/latest)** · [使用说明](https://github.com/farfarfun/funclash-dev#产品组合) · [反馈问题](https://github.com/farfarfun/funclash/issues)
+**[下载正式版](https://github.com/farfarfun/funclash/releases/latest)** · [开发工作区](https://github.com/farfarfun/funclash-dev) · [反馈问题](https://github.com/farfarfun/funclash/issues)
 
 ## 快速开始
 
-- **Mac** 打开一体版，导入订阅并启动。将需要代理的应用或系统代理指向 `127.0.0.1:7890`。需要远程控制时，在「工具 → 设备管理」中打开局域网管理并选择本机内网地址。
-- **Linux** 在解压目录运行 `./funclash-cli lan 192.168.1.20`，将示例地址替换为本机内网 IPv4。在服务器上私下读取 `funclash-data/panel.link` 并用浏览器打开。
-- **Android** 选择本机服务并完成 VPN 授权，或在「设备管理」中点加号添加多台主机的管理链接。远程管理无需启动本机 VPN。
+- Android 手机通常选择 ARM64，较老的 32 位 ARM 设备选择 ARMv7，x86_64 模拟器选择 x64。首次启动代理时请确认 VPN 授权。
+- Windows x64 解压 ZIP 后运行 `FunClash.exe`。Linux 解压对应架构的 tar.gz 后运行 `./FunClash`。保留完整目录。
+- macOS 按芯片选择 Apple Silicon 或 Intel，打开 DMG 后将应用拖到「应用程序」。应用使用临时签名，尚未公证。
+- 从「配置」导入订阅并选择节点。在「工具 → 远程面板」添加可信主机的管理链接。请勿公开链接或截图。
 
-为每台控制端创建独立管理链接，丢失后在「已授权设备」中单独撤销。请在可信网络内使用，首次访问前核对自签名证书的 SHA-256 指纹，避免公开分享链接和截图。
+升级前请备份配置。v2 服务保存的订阅不会自动转入原生配置库。使用 [v2.4.0](https://github.com/farfarfun/funclash/releases/tag/v2.4.0) 的无桌面 Linux 服务时，请继续使用该版本的服务程序。
 
 ## 项目与许可
 

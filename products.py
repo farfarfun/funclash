@@ -27,7 +27,24 @@ TARGETS = {
 }
 
 
+NATIVE = {
+    ("android", "arm64"): ("Android · ARM64", ("apk",)),
+    ("android", "arm"): ("Android · ARMv7", ("apk",)),
+    ("android", "x64"): ("Android · x86_64", ("apk",)),
+    ("windows", "x64"): ("Windows · x64", ("zip",)),
+    ("macos", "arm64"): ("macOS · Apple Silicon", ("dmg", "zip")),
+    ("macos", "x64"): ("macOS · Intel", ("dmg", "zip")),
+    ("linux", "x64"): ("Linux · x64", ("tar.gz",)),
+    ("linux", "arm64"): ("Linux · ARM64", ("tar.gz",)),
+}
+
+
 def products(version):
+    if version.startswith("3."):
+        for (platform, arch), (_, formats) in NATIVE.items():
+            base = f"FunClash-{version}-{platform}-native-{arch}"
+            yield (platform, "native", arch), {ext: f"{base}.{ext}" for ext in formats}
+        return
     for (platform, arch), (_, editions, formats) in TARGETS.items():
         for edition in editions:
             base = f"FunClash-{version}-{platform}-{edition}-{arch}"
@@ -41,6 +58,16 @@ def downloads(version, catalog):
         return f"[{label}]({url}/{name})"
 
     print("## 下载\n")
+    if version.startswith("3."):
+        print("| 平台与架构 | 下载 |")
+        print("| :--- | :--- |")
+        for target, files in catalog.items():
+            platform, _, arch = target
+            links = " · ".join(link(ext.upper(), name) for ext, name in files.items())
+            print(f"| {NATIVE[platform, arch][0]} | {links} |")
+        print()
+        print(" · ".join(link(name, name) for name in metadata(version) + ["SHA256SUMS"]))
+        return
     print("| 设备 | 推荐安装 | 其他版本 |")
     print("| :--- | :--- | :--- |")
     for (platform, arch), (label, editions, formats) in TARGETS.items():
@@ -58,6 +85,13 @@ def downloads(version, catalog):
         print("\n<details>\n<summary>macOS 备用下载 · ZIP</summary>\n")
         print("　·　".join(alternatives))
         print("\n</details>")
+
+
+def metadata(version):
+    names = ["commits.txt"]
+    if version.startswith("3."):
+        names.extend(["FunClash-LICENSE", "Controller-LICENSE", "FunRoute-LICENSE"])
+    return names
 
 
 def main():
@@ -81,10 +115,12 @@ def main():
         for edition, label in RESERVED.items():
             print(f"reserved: {edition} ({label})")
     elif args.command == "files":
-        print("commits.txt", *names, sep="\n")
+        print(*metadata(version), *names, sep="\n")
     elif args.command == "table":
         downloads(version, catalog)
     else:
+        if version.startswith("3."):
+            parser.error("Use the native release workflow for v3")
         key = tuple(args.target)
         if key not in catalog or args.version or os.getenv("GITHUB_ACTIONS") != "true":
             parser.error("build requires a supported platform, edition and architecture on Actions")
