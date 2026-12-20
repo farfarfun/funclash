@@ -82,8 +82,8 @@ jobs:
           security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
           security find-certificate -p "$keychain" > "$RUNNER_TEMP/signer.pem"
           if openssl x509 -in "$RUNNER_TEMP/signer.pem" -noout -subject | grep -q 'FunClash MACOS Test Signing Only'; then
-            security add-trusted-cert -r trustRoot -p codeSign -k "$keychain" "$RUNNER_TEMP/signer.pem"
-            trap 'security remove-trusted-cert "$RUNNER_TEMP/signer.pem"; security delete-keychain "$keychain"; unlink "$p12"' EXIT
+            sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/signer.pem"
+            trap 'sudo security remove-trusted-cert -d "$RUNNER_TEMP/signer.pem"; security delete-keychain "$keychain"; unlink "$p12"' EXIT
           fi
           identity=$(security find-identity -v -p codesigning "$keychain" | awk '/^[[:space:]]*1\)/ {print $2; exit}')
           [[ $identity =~ ^[A-Fa-f0-9]{40}$ ]]
