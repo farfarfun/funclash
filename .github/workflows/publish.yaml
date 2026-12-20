@@ -10,10 +10,12 @@ on:
         description: Verified release-files artifact SHA-256
         required: true
 permissions:
-  contents: write
+  contents: read
 concurrency: funclash-publish
 jobs:
-  publish:
+  verify:
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     steps:
@@ -21,6 +23,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check the run, version and pinned assembly
+        id: version
         env:
           RUN: ${{ inputs.run }}
           SHA256: ${{ inputs.sha256 }}
@@ -40,9 +43,10 @@ jobs:
           test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$(gh api "$api/contents/apps/funclash?ref=$ref" --jq .sha)"
           test "$(gh api "$api/actions/runs/$RUN/artifacts" --jq '.artifacts[]|select(.name=="release-files")|.digest')" = "sha256:$SHA256"
           test "$(git rev-parse HEAD)" = "$(git rev-parse 'FETCH_HEAD^{commit}')"
-          python3 products.py table --version "${tag#v}" > "$RUNNER_TEMP/notes.md"
-          echo >> "$RUNNER_TEMP/notes.md"
-          gh api "$api/contents/docs/release-${tag#v}.md?ref=$ref" -H 'Accept: application/vnd.github.raw+json' >> "$RUNNER_TEMP/notes.md"
+          python3 products.py table --version "${tag#v}" > notes.md
+          echo >> notes.md
+          gh api "$api/contents/docs/release-${tag#v}.md?ref=$ref" -H 'Accept: application/vnd.github.raw+json' >> notes.md
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "TAG=$tag" >> "$GITHUB_ENV"
       - name: Verify exact release files
         env:
@@ -55,8 +59,63 @@ jobs:
           cd dist
           sha256sum --check --strict SHA256SUMS
           diff -u <(awk '{print $2}' SHA256SUMS | sort) <(ls -1A | grep -vx SHA256SUMS | sort)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-desktop
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: original-release
+          path: |
+            dist/
+            notes.md
+          if-no-files-found: error
+  sign:
+    needs: verify
+    uses: ./.github/workflows/desktop-signing.yaml
+    with:
+      candidate: true
+    secrets:
+      WINDOWS_SIGNING_P12: ${{ secrets.WINDOWS_SIGNING_P12 }}
+      WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+      MACOS_SIGNING_P12: ${{ secrets.MACOS_SIGNING_P12 }}
+      MACOS_SIGNING_PASSWORD: ${{ secrets.MACOS_SIGNING_PASSWORD }}
+  publish:
+    needs: [verify, sign]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: original-release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: signed-*
+          path: signed
+          merge-multiple: true
+      - name: Replace packages only for production identities
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum --check --strict SHA256SUMS)
+          shopt -s nullglob
+          for file in signed/*; do
+            name=${file#signed/}
+            [[ $name =~ ^FunClash-[0-9.]+-(windows-native-x64.zip|macos-native-(arm64|x64).(zip|dmg))$ ]]
+            test -s "dist/$name"
+            cp "$file" "dist/$name"
+          done
+          cd dist
+          awk '{print $2}' SHA256SUMS | xargs sha256sum > ../new-sums
+          mv ../new-sums SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
       - name: Publish downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" dist/* --verify-tag --title "FunClash $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create -R "$GITHUB_REPOSITORY" "$TAG" dist/* --verify-tag --title "FunClash $TAG" --notes-file notes.md
