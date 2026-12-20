@@ -1,0 +1,88 @@
+name: Verify desktop signing
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/master'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            target: windows-native-x64
+          - runner: macos-26
+            target: macos-native-arm64
+          - runner: macos-26
+            target: macos-native-x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - name: Fetch and verify a disposable copy of the stable package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          gh release download -R "$GITHUB_REPOSITORY" -p "*-$TARGET.zip" -p SHA256SUMS
+          grep -- "-$TARGET.zip$" SHA256SUMS | shasum -a 256 -c -
+          if [[ $RUNNER_OS == macOS ]]; then
+            ditto -x -k ./*.zip app
+          else
+            unzip -q ./*.zip -d app
+          fi
+      - name: Sign and check the three Windows executables
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          P12: ${{ secrets.WINDOWS_SIGNING_P12 }}
+          PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+            [Convert]::FromBase64String($env:P12), $env:PASSWORD)
+          if (!$cert.HasPrivateKey -or $cert.NotAfter -le (Get-Date)) { throw 'Invalid certificate' }
+          $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:P12))
+            foreach ($name in 'FunClash','FunClashCore','FunClashHelperService') {
+              $file = "app\$name.exe"
+              & $tool.FullName sign /fd SHA256 /f $pfx /p $env:PASSWORD $file
+              if ($LASTEXITCODE) { throw 'Signing failed' }
+              $sig = Get-AuthenticodeSignature $file
+              if ($sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw 'Signer mismatch' }
+              if ($cert.Subject -eq $cert.Issuer) {
+                if ($sig.Status -notin 'NotTrusted','UnknownError') { throw $sig.Status }
+                Write-Output "$name signed with an untrusted test certificate"
+              } elseif ($sig.Status -ne 'Valid') { throw $sig.Status }
+            }
+          } finally {
+            [IO.File]::Delete($pfx)
+            $cert.Dispose()
+          }
+      - name: Sign and check the macOS application
+        if: runner.os == 'macOS'
+        env:
+          P12: ${{ secrets.MACOS_SIGNING_P12 }}
+          PASSWORD: ${{ secrets.MACOS_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keychain="$RUNNER_TEMP/sign.keychain-db"
+          p12="$RUNNER_TEMP/sign.p12"
+          pass=$(openssl rand -hex 32)
+          security create-keychain -p "$pass" "$keychain"
+          trap 'security delete-keychain "$keychain"; unlink "$p12"' EXIT
+          security unlock-keychain -p "$pass" "$keychain"
+          printf '%s' "$P12" | base64 -D > "$p12"
+          security import "$p12" -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$keychain" >/dev/null
+          identity=$(security find-identity -p codesigning "$keychain" | awk '/^[[:space:]]*1\)/ {print $2; exit}')
+          [[ $identity =~ ^[A-Fa-f0-9]{40}$ ]]
+          app=app/FunClash.app
+          codesign --force --sign "$identity" --keychain "$keychain" --timestamp=none "$app"
+          codesign --verify --deep --strict "$app"
+          codesign -d --extract-certificates="$RUNNER_TEMP/leaf" "$app"
+          test "$(shasum "$RUNNER_TEMP/leaf0" | awk '{print toupper($1)}')" = "$identity"
