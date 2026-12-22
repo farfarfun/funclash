@@ -28,7 +28,7 @@ TARGETS = {
 
 
 NATIVE = {
-    ("harmony", "unsigned"): ("HarmonyOS · 远程管理（未签名，需授权签名后安装）", ("hap",)),
+    ("harmony", "signed"): ("HarmonyOS · 远程管理（AppGallery 发布签名）", ("hap",)),
     ("android", "arm64"): ("Android · ARM64", ("apk",)),
     ("windows", "x64"): ("Windows · x64", ("zip",)),
     ("macos", "arm64"): ("macOS · Apple Silicon", ("dmg", "zip")),
@@ -53,11 +53,14 @@ def products(version):
 SUPPLEMENTS = ("windows-x64", "macos-arm64")
 
 
-def batch_files(version, batch):
+def batch_files(version, batch, *, candidate=False):
     for (platform, _, arch), files in products(version):
         target = f"{platform}-{arch}"
         if batch == (target if target in SUPPLEMENTS else "base"):
-            yield from files.values()
+            if candidate and platform == "harmony":
+                yield "harmony-unsigned.app"
+            else:
+                yield from files.values()
 
 
 def downloads(version, catalog, available=None):
@@ -110,6 +113,7 @@ def main():
     parser.add_argument("command", choices=["build", "list", "files", "table"])
     parser.add_argument("target", nargs="*", metavar="PLATFORM EDITION ARCH")
     parser.add_argument("--version")
+    parser.add_argument("--candidate", action="store_true")
     parser.add_argument("--batch", choices=("base", *SUPPLEMENTS))
     args = parser.parse_args()
     version = args.version
@@ -127,7 +131,7 @@ def main():
         for edition, label in RESERVED.items():
             print(f"reserved: {edition} ({label})")
     elif args.command == "files":
-        print(*metadata(version), *(batch_files(version, args.batch) if args.batch else names), sep="\n")
+        print(*metadata(version), *(batch_files(version, args.batch, candidate=args.candidate) if args.batch else names), sep="\n")
     elif args.command == "table":
         downloads(version, catalog)
     else:

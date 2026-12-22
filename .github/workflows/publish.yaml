@@ -58,11 +58,36 @@ jobs:
           SHA256: ${{ inputs.sha256 }}
         run: |
           bash receive.sh "$SHA256" dist
-          python3 products.py files --batch "$BATCH" --version "${TAG#v}" > "$RUNNER_TEMP/expected"
+          python3 products.py files --candidate --batch "$BATCH" --version "${TAG#v}" > "$RUNNER_TEMP/expected"
           diff -u <(sort "$RUNNER_TEMP/expected") <(awk '{print $2}' dist/SHA256SUMS | sort)
           cd dist
           sha256sum --check --strict SHA256SUMS
           diff -u <(awk '{print $2}' SHA256SUMS | sort) <(ls -1A | grep -vx SHA256SUMS | sort)
+      - name: Sign and verify the HAP and distribution bundle
+        if: env.BATCH == 'base'
+        env:
+          P12: ${{ secrets.HARMONY_SIGNING_P12 }}
+          PASSWORD: ${{ secrets.HARMONY_SIGNING_PASSWORD }}
+          ALIAS: ${{ secrets.HARMONY_SIGNING_ALIAS }}
+          CERT: ${{ secrets.HARMONY_SIGNING_CERT }}
+          PROFILE: ${{ secrets.HARMONY_SIGNING_PROFILE }}
+        run: |
+          set -euo pipefail
+          bash harmony-sign.sh dist/harmony-unsigned.app
+          (cd signed-harmony && sha256sum -c --strict SHA256SUMS)
+          rm dist/harmony-unsigned.app
+          cp "signed-harmony/FunClash-${TAG#v}-harmony-panel-signed.hap" dist/
+          python3 products.py files --batch base --version "${TAG#v}" > "$RUNNER_TEMP/final"
+          cd dist
+          xargs sha256sum < "$RUNNER_TEMP/final" > SHA256SUMS
+          diff -u <(sort "$RUNNER_TEMP/final") <(ls -1A | grep -vx SHA256SUMS | sort)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: env.BATCH == 'base'
+        with:
+          name: harmony-release
+          path: signed-harmony/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verified-desktop

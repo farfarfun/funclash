@@ -15,12 +15,18 @@ def batch(target):
 
 
 class ReleaseTest(TestCase):
+    def test_harmony_input_is_replaced_before_publication(self):
+        incoming = set(batch_files(VERSION, "base", candidate=True))
+        published = set(batch_files(VERSION, "base"))
+        self.assertEqual(incoming - published, {"harmony-unsigned.app"})
+        self.assertEqual(published - incoming, {f"FunClash-{VERSION}-harmony-panel-signed.hap"})
+
     def test_order_and_retry(self):
         catalog = dict(products(VERSION))
         for order in permutations(SUPPLEMENTS):
             existing = batch("base")
             self.assertEqual(len(existing), 8)
-            self.assertIn(f"FunClash-{VERSION}-harmony-panel-unsigned.hap", existing)
+            self.assertIn(f"FunClash-{VERSION}-harmony-panel-signed.hap", existing)
             for count, target in enumerate(order):
                 with redirect_stdout(StringIO()) as body:
                     downloads(VERSION, catalog, set(existing))
