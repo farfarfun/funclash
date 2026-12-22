@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>FunClash 隐私政策（HarmonyOS 远程管理版）</title>
+<style>
+  :root { color-scheme: light dark; font: 17px/1.85 system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 42rem; padding: 2rem 1.2rem 4rem; overflow-wrap: anywhere; }
+  h1, h2 { line-height: 1.4; text-wrap: balance; }
+  h1 { font-size: 1.8rem; }
+  h2 { font-size: 1.24rem; margin-top: 2rem; }
+  a { color: #883a73; text-underline-offset: .2em; }
+  @media (prefers-color-scheme: dark) { a { color: #ffc0eb; } }
+</style>
+<main>
+<header>
+  <strong>HarmonyOS 远程管理版</strong>
+  <h1>FunClash 隐私政策</h1>
+  <p>更新及生效日期为 2026 年 12 月 22 日</p>
+</header>
+<p>本政策适用于牛良涛开发和运营的 FunClash 鸿蒙手机及平板远程管理版。你可以用它管理自己拥有或获准管理的 FunClash 主机。本版本不在手机或平板上建立 VPN，也不接管本机其他应用的网络流量。</p>
+
+<h2>一、连接前请确认主机可信</h2>
+<p>应用只申请互联网访问权限，用于连接你指定的主机。你无需向开发者注册账号。不输入配对链接也可以打开连接页，但无法使用远程功能。</p>
+<p>你输入的 HTTPS 配对链接包含主机地址和访问令牌。面板使用加密的 WebSocket 连接向该主机发送令牌以验证权限。主机可以看到连接来源 IP、连接时间和管理操作。持有链接的人可能获得相应权限，请勿公开链接或含有令牌的截图。</p>
+
+<h2>二、使用功能时处理哪些信息</h2>
+<ul>
+  <li><strong>状态与诊断。</strong>为显示运行情况，应用从主机获取流量统计、运行时间和连接数量。查看连接、DNS 查询或日志时，内容可能包括域名、IP 地址、端口、时间、进程和规则。请仅查看有权访问的数据。</li>
+  <li><strong>配置与设备。</strong>为执行你的操作，应用会向主机发送节点选择、配置名称、订阅链接、规则、DNS 设置、设备名称或撤销授权指令。订阅链接可能含有个人凭据。主机可能保留配置和操作记录。</li>
+  <li><strong>可选备份。</strong>配置 WebDAV 时，应用会将你填写的服务地址、用户名、密码及备份口令传给主机，由主机执行备份或恢复。备份可能含有订阅信息。启用自动备份后，主机可在面板断开后继续执行备份。你可在主机上关闭自动备份并移除服务配置。</li>
+  <li><strong>剪贴板。</strong>你主动粘贴或复制时，配对链接、查询结果或日志可能经过系统剪贴板。操作后可手动清除敏感内容。</li>
+</ul>
+
+<h2>三、信息保存与删除</h2>
+<p>面板在 ArkWeb 无痕窗口中运行。为支持页面刷新，访问令牌会写入当前页面的会话存储。界面偏好、收藏等可能使用该窗口的网页存储。点击“断开”会清空连接页输入并关闭面板，页面会话结束时会话存储随之释放。你还可以在系统应用设置中清除本机应用数据。</p>
+<p>断开连接不会撤销令牌、停止主机或删除远端数据。请在受信任的管理端撤销设备授权，按需删除订阅和配置，并在备份服务上清除历史副本。远端日志、配置及备份的保存地点和期限由主机管理员和相关服务决定。开发者无法代为删除你自行部署的主机上的数据。</p>
+
+<h2>四、信息接收方及安全</h2>
+<p>应用使用 Flutter 和系统 ArkWeb 显示内置面板。配对令牌、管理指令及主机数据在应用与指定主机之间传输，无需通过开发者的中转服务器。此版本未接入广告或用户行为统计 SDK。</p>
+<p>更新订阅、测试延迟、查询 DNS 和使用备份服务时，主机可能访问相应的订阅提供方、测速站点、解析服务及 WebDAV 服务。这些服务可能收到请求来源 IP、目标地址、查询内容以及完成相应操作所需的凭据。是否发生跨境传输取决于你选择的主机和服务所在地。请在使用前了解其隐私规则。</p>
+<p>本政策页面由 GitHub Pages 托管。访问本页或打开 GitHub 项目链接时，GitHub 会接收 IP 地址、浏览器信息等访问数据，详见 <a href="https://docs.github.com/zh/site-policy/privacy-policies/github-general-privacy-statement">GitHub 隐私声明</a>。</p>
+<p>请使用系统信任的 HTTPS 证书。传输加密无法防止不可信主机滥用数据。如怀疑链接泄露，请立即撤销对应授权并重新配对。</p>
+
+<h2>五、你的权利和联系方式</h2>
+<p>如需查询、更正、删除开发者持有的个人信息，撤回同意或提出投诉，请联系牛良涛，邮箱为 <a href="mailto:farfarfun@qq.com">farfarfun@qq.com</a>。你主动发邮件时，开发者会收到邮箱地址和你提供的内容，用于处理请求及回复，在处理所需期限内保存，法律另有要求的除外。请勿发送密码、令牌、完整订阅链接或未经脱敏的日志。</p>
+<p>本应用面向有主机管理权限的用户。未成年人应在监护人指导下使用。未满十四周岁的儿童请勿自行提供个人信息。监护人可通过上述邮箱联系开发者处理相关信息。</p>
+<p>政策变更将在本页注明更新日期。涉及个人信息处理目的、方式或种类等重大变化时，将依法告知，并在需要时重新取得同意。</p>
+</main>
+</html>

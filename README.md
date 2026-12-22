@@ -2,7 +2,7 @@
 
 v3 沿用 1.2.0 原生界面，在 Android、Windows、macOS 和 Linux 上管理本机代理与远程设备。
 
-**[下载正式版](https://github.com/farfarfun/funclash/releases/latest)** · [开发工作区](https://github.com/farfarfun/funclash-dev) · [反馈问题](https://github.com/farfarfun/funclash/issues)
+**[下载正式版](https://github.com/farfarfun/funclash/releases/latest)** · [开发工作区](https://github.com/farfarfun/funclash-dev) · [反馈问题](https://github.com/farfarfun/funclash/issues) · [鸿蒙版隐私政策](docs/privacy.html)
 
 ## 快速开始
 
