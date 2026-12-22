@@ -3,10 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       run:
-        description: Successful client HarmonyOS HAP run
+        description: Successful HarmonyOS packaging run
         required: true
+      vpn:
+        description: Use the local VPN bundle from funclash-dev
+        type: boolean
+        default: false
       revision:
-        description: Reviewed full client commit
+        description: Reviewed full commit in selected repository
         required: true
 permissions:
   contents: read
@@ -23,21 +27,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.run }}
+          VPN: ${{ inputs.vpn }}
           REVISION: ${{ inputs.revision }}
         run: |
           set -euo pipefail
           [[ $RUN =~ ^[0-9]+$ && $REVISION =~ ^[0-9a-f]{40}$ ]]
           api=repos/farfarfun/funclash-client/actions
-          gh api "$api/runs/$RUN" | jq -e --arg ref "$REVISION" '
-            .head_sha == $ref and .path == ".github/workflows/harmony.yaml" and
+          workflow=.github/workflows/harmony.yaml
+          artifact=FunClash-HarmonyOS-distribution-unsigned
+          if [[ $VPN == true ]]; then
+            api=repos/farfarfun/funclash-dev/actions
+            workflow=.github/workflows/build.yaml
+            artifact=FunClash-HarmonyOS-local-distribution-unsigned
+          fi
+          gh api "$api/runs/$RUN" | jq -e --arg ref "$REVISION" --arg path "$workflow" '
+            .head_sha == $ref and .path == $path and
             .conclusion == "success" and (.event == "push" or .event == "workflow_dispatch") and
             (.head_branch == "master" or .head_branch == "feature/next")' >/dev/null
-          read -r id digest < <(gh api "$api/runs/$RUN/artifacts" | jq -r '
-            .artifacts[] | select(.name == "FunClash-HarmonyOS-distribution-unsigned" and .expired == false) |
+          read -r id digest < <(gh api "$api/runs/$RUN/artifacts" | jq -r --arg name "$artifact" '
+            .artifacts[] | select(.name == $name and .expired == false) |
             [.id,.digest] | @tsv')
           gh api "$api/artifacts/$id/zip" > candidate.zip
           echo "${digest#sha256:}  candidate.zip" | sha256sum -c -
           unzip -p candidate.zip 'default/*-unsigned.app' > unsigned.app
+          if [[ $VPN == true ]]; then
+            unzip -p unsigned.app entry-default.hap > vpn.hap
+            unzip -p vpn.hap module.json | jq -e '
+              any(.module.extensionAbilities[]; .type=="vpn" and .name=="FunClashVpn" and (.exported|not))' >/dev/null
+            unzip -Z1 vpn.hap | grep -Fx 'libs/arm64-v8a/libfunclash_api.so'
+          fi
       - name: Sign and verify the HAP and distribution bundle
         env:
           P12: ${{ secrets.HARMONY_SIGNING_P12 }}
