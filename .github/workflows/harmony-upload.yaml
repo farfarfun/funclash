@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
       - name: Verify source run and signed package
         env:
-          RUN: ${{ inputs.run || github.run_id }}
+          RUN: ${{ inputs.tag && github.run_id || inputs.run }}
           TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
