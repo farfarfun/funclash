@@ -51,7 +51,17 @@ def products(version):
             yield (platform, edition, arch), {ext: f"{base}.{ext}" for ext in formats}
 
 
-def downloads(version, catalog):
+SUPPLEMENTS = ("windows-x64", "macos-arm64", "macos-x64")
+
+
+def batch_files(version, batch):
+    for (platform, _, arch), files in products(version):
+        target = f"{platform}-{arch}"
+        if batch == (target if target in SUPPLEMENTS else "base"):
+            yield from files.values()
+
+
+def downloads(version, catalog, available=None):
     url = f"https://github.com/farfarfun/funclash/releases/download/v{version}"
 
     def link(label, name):
@@ -64,6 +74,8 @@ def downloads(version, catalog):
         for target, files in catalog.items():
             platform, _, arch = target
             links = " · ".join(link(ext.upper(), name) for ext, name in files.items())
+            if available is not None and not available.issuperset(files.values()):
+                links = "构建中，稍后补充"
             print(f"| {NATIVE[platform, arch][0]} | {links} |")
         print()
         print(" · ".join(link(name, name) for name in metadata(version) + ["SHA256SUMS"]))
@@ -99,6 +111,7 @@ def main():
     parser.add_argument("command", choices=["build", "list", "files", "table"])
     parser.add_argument("target", nargs="*", metavar="PLATFORM EDITION ARCH")
     parser.add_argument("--version")
+    parser.add_argument("--batch", choices=("base", *SUPPLEMENTS))
     args = parser.parse_args()
     version = args.version
     if not version:
@@ -115,7 +128,7 @@ def main():
         for edition, label in RESERVED.items():
             print(f"reserved: {edition} ({label})")
     elif args.command == "files":
-        print(*metadata(version), *names, sep="\n")
+        print(*metadata(version), *(batch_files(version, args.batch) if args.batch else names), sep="\n")
     elif args.command == "table":
         downloads(version, catalog)
     else:

@@ -1,0 +1,50 @@
+"""Exercise every release order without contacting GitHub."""
+from contextlib import redirect_stdout
+from io import StringIO
+from itertools import permutations
+from unittest import TestCase, main
+
+from products import SUPPLEMENTS, batch_files, downloads, metadata, products
+from publish import merge
+
+VERSION = "3.0.17"
+
+
+def batch(target):
+    return {name: "digest" for name in [*metadata(VERSION), *batch_files(VERSION, target)]}
+
+
+class ReleaseTest(TestCase):
+    def test_order_and_retry(self):
+        catalog = dict(products(VERSION))
+        for order in permutations(SUPPLEMENTS):
+            existing = batch("base")
+            self.assertEqual(len(existing), 9)
+            for count, target in enumerate(order):
+                with redirect_stdout(StringIO()) as body:
+                    downloads(VERSION, catalog, set(existing))
+                self.assertEqual(body.getvalue().count("构建中"), 3 - count)
+                incoming = batch(target)
+                existing = merge(VERSION, target, existing, incoming)
+                self.assertEqual(merge(VERSION, target, existing, incoming), existing)
+            self.assertEqual(len(existing), 14)
+            with redirect_stdout(StringIO()) as final:
+                downloads(VERSION, catalog, set(existing))
+            with redirect_stdout(StringIO()) as expected:
+                downloads(VERSION, catalog)
+            self.assertEqual(final.getvalue(), expected.getvalue())
+
+    def test_rejects_mixed_builds(self):
+        target = "windows-x64"
+        incoming = batch(target)
+        for existing in [{}, {**batch("base"), "commits.txt": "different"},
+                         {**batch("base"), "unexpected.zip": "digest"},
+                         {**batch("base"), next(batch_files(VERSION, target)): "different"}]:
+            with self.assertRaises(ValueError):
+                merge(VERSION, target, existing, incoming)
+        with self.assertRaises(ValueError):
+            merge(VERSION, target, batch("base"), batch("macos-x64"))
+
+
+if __name__ == "__main__":
+    main()

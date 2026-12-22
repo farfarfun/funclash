@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
+      batch:
+        type: string
+        required: true
       candidate:
         type: boolean
         required: true
@@ -23,14 +26,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: windows-2022
-            target: windows-native-x64
-          - runner: macos-26
-            target: macos-native-arm64
-          - runner: macos-26
-            target: macos-native-x64
-    runs-on: ${{ matrix.runner }}
+        target: >-
+          ${{ fromJSON(inputs.batch == 'windows-x64' && '["windows-native-x64"]' ||
+            inputs.batch == 'macos-arm64' && '["macos-native-arm64"]' ||
+            inputs.batch == 'macos-x64' && '["macos-native-x64"]' ||
+            '["windows-native-x64","macos-native-arm64","macos-native-x64"]') }}
+    runs-on: ${{ startsWith(matrix.target, 'windows-') && 'windows-2022' || 'macos-26' }}
     timeout-minutes: 12
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
