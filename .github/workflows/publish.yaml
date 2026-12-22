@@ -100,6 +100,8 @@ jobs:
        (needs.verify.outputs.batch != 'base' && needs.sign.result == 'success'))
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     runs-on: ubuntu-24.04
     env:
       TAG: ${{ needs.verify.outputs.tag }}
@@ -131,6 +133,23 @@ jobs:
           awk '{print $2}' SHA256SUMS | xargs sha256sum > ../new-sums
           mv ../new-sums SHA256SUMS
           sha256sum --check --strict SHA256SUMS
+      - name: Attest the final package digests for this batch
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS
+          create-storage-record: false
+      - name: Verify each subject against the pinned assembly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          while read -r digest name; do
+            gh attestation verify "dist/$name" --bundle "$BUNDLE" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish.yaml" \
+              --source-digest "$GITHUB_SHA" </dev/null
+          done < dist/SHA256SUMS
       - name: Publish downloads
         env:
           GH_TOKEN: ${{ github.token }}

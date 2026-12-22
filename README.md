@@ -13,6 +13,16 @@ v3 沿用 1.2.0 原生界面，在 Android、Windows、macOS 和 Linux 上管理
 
 升级前请备份配置。v2 服务保存的订阅不会自动转入原生配置库。使用 [v2.4.0](https://github.com/farfarfun/funclash/releases/tag/v2.4.0) 的无桌面 Linux 服务时，请继续使用该版本的服务程序。
 
+## 验证下载
+
+从 v3.0.17 起，发布工作流为每批安装包生成 GitHub 来源证明。安装 GitHub CLI 并登录后运行以下命令，将文件名换成下载的安装包。
+
+```sh
+gh attestation verify FunClash-3.0.17-windows-native-x64.zip --repo farfarfun/funclash --signer-workflow farfarfun/funclash/.github/workflows/publish.yaml
+```
+
+该证明核对文件摘要和发布工作流身份。Windows 证书信任和 Apple 公证状态需单独检查。
+
 ## 项目与许可
 
 本仓库负责产品组装和正式下载。开发入口在 [funclash-dev](https://github.com/farfarfun/funclash-dev)，前端、服务与命令行分别维护在 [funclash-client](https://github.com/farfarfun/funclash-client)、[funclash-api](https://github.com/farfarfun/funclash-api) 和 [funclash-cli](https://github.com/farfarfun/funclash-cli)。FunRoute 为私有内核。
