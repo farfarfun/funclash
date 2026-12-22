@@ -40,7 +40,14 @@ sign_package() {
   echo "Verifying $1"
   java -jar signer.jar verify-app -inFile "$2" -outCertChain verified.cer -outProfile verified.p7b > verify.log 2>&1 || { grep -iE "error|failed|exception" verify.log | cut -c1-155 | head -8; exit 1; }
   cmp profile.p7b verified.p7b
-  openssl x509 -in verified.cer -outform DER | cmp - expected.der
+  awk '/BEGIN CERTIFICATE/{i++} i {print > ("verified" i ".pem")}' verified.cer
+  for cert in verified*.pem; do
+    openssl x509 -in "$cert" -noout -fingerprint -sha256
+  done | sort > verified.fingerprints
+  for cert in 1.pem 2.pem 3.pem; do
+    openssl x509 -in "$cert" -noout -fingerprint -sha256
+  done | sort | diff -u verified.fingerprints -
+  rm verified*.pem
   rm verified.cer verified.p7b
 }
 sign_package unsigned.hap "$out/$name.hap"
