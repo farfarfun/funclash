@@ -45,7 +45,7 @@ jobs:
           test "$(gh api "$api/actions/runs/$RUN/artifacts" --jq '.artifacts[]|select(.name=="release-files")|.digest')" = "sha256:$SHA256"
           test "$(git rev-parse HEAD)" = "$(git rev-parse 'FETCH_HEAD^{commit}')"
           title=$(jq -r .display_title <<< "$info")
-          [[ $title =~ ^Collect\ (base|windows-x64|macos-x64|macos-arm64)\ ·\ [0-9a-f]{40}$ ]]
+          [[ $title =~ ^Collect\ (base|windows-x64|macos-arm64)\ ·\ [0-9a-f]{40}$ ]]
           batch=${BASH_REMATCH[1]}
           echo "batch=$batch" >> "$GITHUB_OUTPUT"
           echo "BATCH=$batch" >> "$GITHUB_ENV"

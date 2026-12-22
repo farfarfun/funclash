@@ -29,11 +29,8 @@ TARGETS = {
 
 NATIVE = {
     ("android", "arm64"): ("Android · ARM64", ("apk",)),
-    ("android", "arm"): ("Android · ARMv7", ("apk",)),
-    ("android", "x64"): ("Android · x86_64", ("apk",)),
     ("windows", "x64"): ("Windows · x64", ("zip",)),
     ("macos", "arm64"): ("macOS · Apple Silicon", ("dmg", "zip")),
-    ("macos", "x64"): ("macOS · Intel", ("dmg", "zip")),
     ("linux", "x64"): ("Linux · x64", ("tar.gz",)),
     ("linux", "arm64"): ("Linux · ARM64", ("tar.gz",)),
 }
@@ -51,7 +48,7 @@ def products(version):
             yield (platform, edition, arch), {ext: f"{base}.{ext}" for ext in formats}
 
 
-SUPPLEMENTS = ("windows-x64", "macos-arm64", "macos-x64")
+SUPPLEMENTS = ("windows-x64", "macos-arm64")
 
 
 def batch_files(version, batch):

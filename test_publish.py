@@ -7,7 +7,7 @@ from unittest import TestCase, main
 from products import SUPPLEMENTS, batch_files, downloads, metadata, products
 from publish import merge, verify_manifest
 
-VERSION = "3.0.17"
+VERSION = "3.0.18"
 
 
 def batch(target):
@@ -19,15 +19,15 @@ class ReleaseTest(TestCase):
         catalog = dict(products(VERSION))
         for order in permutations(SUPPLEMENTS):
             existing = batch("base")
-            self.assertEqual(len(existing), 9)
+            self.assertEqual(len(existing), 7)
             for count, target in enumerate(order):
                 with redirect_stdout(StringIO()) as body:
                     downloads(VERSION, catalog, set(existing))
-                self.assertEqual(body.getvalue().count("构建中"), 3 - count)
+                self.assertEqual(body.getvalue().count("构建中"), 2 - count)
                 incoming = batch(target)
                 existing = merge(VERSION, target, existing, incoming)
                 self.assertEqual(merge(VERSION, target, existing, incoming), existing)
-            self.assertEqual(len(existing), 14)
+            self.assertEqual(len(existing), 10)
             with redirect_stdout(StringIO()) as final:
                 downloads(VERSION, catalog, set(existing))
             with redirect_stdout(StringIO()) as expected:
@@ -37,7 +37,7 @@ class ReleaseTest(TestCase):
     def test_manifest_protects_previous_batches_during_recovery(self):
         existing = batch("base")
         manifest = "".join(f"{digest}  {name}\n" for name, digest in existing.items())
-        pending = {name: "new" for name in batch_files(VERSION, "macos-x64")}
+        pending = {name: "new" for name in batch_files(VERSION, "macos-arm64")}
         partial = existing | {next(iter(pending)): "new"}
         verify_manifest(manifest, partial, pending)
         for text in ("", manifest * 2, manifest.replace("digest", "wrong", 1)):
@@ -55,7 +55,7 @@ class ReleaseTest(TestCase):
             with self.assertRaises(ValueError):
                 merge(VERSION, target, existing, incoming)
         with self.assertRaises(ValueError):
-            merge(VERSION, target, batch("base"), batch("macos-x64"))
+            merge(VERSION, target, batch("base"), batch("macos-arm64"))
 
 
 if __name__ == "__main__":

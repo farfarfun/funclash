@@ -35,9 +35,8 @@ jobs:
         target: >-
           ${{ fromJSON(inputs.batch == 'windows-x64' && '["windows-native-x64"]' ||
             inputs.batch == 'macos-arm64' && '["macos-native-arm64"]' ||
-            inputs.batch == 'macos-x64' && '["macos-native-x64"]' ||
-            '["windows-native-x64","macos-native-arm64","macos-native-x64"]') }}
-    runs-on: ${{ startsWith(matrix.target, 'windows-') && 'windows-2022' || 'macos-26' }}
+            '["windows-native-x64","macos-native-arm64"]') }}
+    runs-on: ${{ startsWith(matrix.target, 'windows-') && 'windows-2022' || 'macos-15' }}
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

@@ -6,9 +6,10 @@ v3 沿用 1.2.0 原生界面，在 Android、Windows、macOS 和 Linux 上管理
 
 ## 快速开始
 
-- Android 手机通常选择 ARM64，较老的 32 位 ARM 设备选择 ARMv7，x86_64 模拟器选择 x64。首次启动代理时请确认 VPN 授权。
+- Android 默认提供 ARM64。首次启动代理时请确认 VPN 授权。
 - Windows x64 解压 ZIP 后运行 `FunClash.exe`。Linux 解压对应架构的 tar.gz 后运行 `./FunClash`。保留完整目录。
-- macOS 按芯片选择 Apple Silicon 或 Intel，打开 DMG 后将应用拖到「应用程序」。应用使用临时签名，尚未公证。
+- macOS 默认提供 Apple Silicon，打开 DMG 后将应用拖到「应用程序」。应用使用临时签名，尚未公证。
+- v3.0.17 之后，Intel Mac、Android ARMv7 和 Android x86_64 仅按需构建。旧版安装包仍可在对应版本页下载。
 - 从「配置」导入订阅并选择节点。在「工具 → 远程面板」添加可信主机的管理链接。请勿公开链接或截图。
 
 升级前请备份配置。v2 服务保存的订阅不会自动转入原生配置库。使用 [v2.4.0](https://github.com/farfarfun/funclash/releases/tag/v2.4.0) 的无桌面 Linux 服务时，请继续使用该版本的服务程序。
