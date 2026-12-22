@@ -28,7 +28,7 @@ TARGETS = {
 
 
 NATIVE = {
-    ("harmony", "signed"): ("HarmonyOS · 远程管理（AppGallery 发布签名）", ("hap",)),
+    ("harmony", "signed"): ("HarmonyOS · ARM64 本机 VPN 与远程管理（AppGallery 发布签名）", ("hap",)),
     ("android", "arm64"): ("Android · ARM64", ("apk",)),
     ("windows", "x64"): ("Windows · x64", ("zip",)),
     ("macos", "arm64"): ("macOS · Apple Silicon", ("dmg", "zip")),

@@ -3,13 +3,15 @@ import hashlib
 import http.client
 import json
 import os
-from pathlib import Path
 import time
+from io import BytesIO
+from pathlib import Path
 from urllib.parse import urlencode, urlsplit
+from zipfile import ZipFile
 
 
 def request(host, path, method, headers, body=None):
-    connection = http.client.HTTPSConnection(host, timeout=120)
+    connection = http.client.HTTPSConnection(host, timeout=120, blocksize=256 * 1024)
     try:
         connection.request(method, path, body, headers)
         response = connection.getresponse()
@@ -44,6 +46,13 @@ def main():
     apps = publish("v2/appid-list", {"packageName": "com.farfarfun.funclash"})
     if not any(str(item["value"]) == app for item in apps["appids"]):
         raise SystemExit("App ID does not match FunClash")
+    query = {"appId": app, "releaseType": 1, "releasePhase": 0}
+    with ZipFile(package.with_suffix(".hap")) as hap:
+        version = json.loads(hap.read("module.json"))["app"]
+    code = int(version["versionCode"])
+    current = publish("v3/app-info", query)["appInfo"]
+    if int(current.get("versionCode") or 0) > code:
+        raise SystemExit("A newer build is already present in AppGallery Connect")
     data = package.read_bytes()
     ticket = publish("v2/upload-url/for-obs", {
         "appId": app, "fileName": package.name, "contentLength": len(data),
@@ -54,9 +63,19 @@ def main():
             or url.port not in (None, 443) or url.username or ticket["method"] != "PUT"
             or ticket["headers"]["Host"] != url.hostname):
         raise SystemExit("Unexpected AGC storage endpoint")
-    request(url.hostname, url.path + ("?" + url.query if url.query else ""), "PUT", ticket["headers"], data)
+    headers_obs = {k: v for k, v in ticket["headers"].items() if k.lower() != "content-length"}
+    headers_obs["Content-Length"] = str(len(data))
+    path = url.path + ("?" + url.query if url.query else "")
+    for attempt in range(3):
+        try:
+            request(url.hostname, path, "PUT", headers_obs, BytesIO(data))
+            break
+        except (TimeoutError, ConnectionError):
+            if attempt == 2:
+                raise
+            time.sleep(5)
     print("APP transferred to Huawei storage", flush=True)
-    result = publish("v3/app-package-info", {"appId": app, "releaseType": 1, "releasePhase": 0},
+    result = publish("v3/app-package-info", query,
                      {"fileName": package.name, "objectId": ticket["objectId"]})
     package_id = str(result["packageId"])
     if not package_id.isdecimal():
@@ -66,7 +85,10 @@ def main():
         status = publish("v3/package/compile/status", {"appId": app, "pkgIds": package_id})
         for item in status.get("pkgStateList", []):
             if str(item["pkgId"]) == package_id and int(item["successStatus"]) == 0:
-                print("AGC package processing succeeded. No review submitted.")
+                draft = publish("v3/app-info", query)["appInfo"]
+                if int(draft.get("versionCode") or 0) != code or draft.get("versionNumber") != version["versionName"]:
+                    raise SystemExit("AGC draft does not match the signed package")
+                print(f"AGC verified {version['versionName']} ({code}). No review submitted.")
                 return
         time.sleep(5)
     raise SystemExit("Check the existing package in AGC before retrying")

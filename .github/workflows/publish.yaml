@@ -73,6 +73,10 @@ jobs:
           PROFILE: ${{ secrets.HARMONY_SIGNING_PROFILE }}
         run: |
           set -euo pipefail
+          unzip -p dist/harmony-unsigned.app entry-default.hap > "$RUNNER_TEMP/entry.hap"
+          unzip -p "$RUNNER_TEMP/entry.hap" module.json | jq -e --arg version "${TAG#v}" '
+            .app.versionName==$version and
+            any(.module.extensionAbilities[]; .type=="vpn" and .name=="FunClashVpn" and (.exported|not))' >/dev/null
           bash harmony-sign.sh dist/harmony-unsigned.app
           (cd signed-harmony && sha256sum -c --strict SHA256SUMS)
           rm dist/harmony-unsigned.app
@@ -180,3 +184,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 publish.py
+
+  appgallery:
+    needs: [verify, publish]
+    if: >-
+      !cancelled() && needs.publish.result == 'success' && needs.verify.outputs.batch == 'base'
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/harmony-upload.yaml
+    with:
+      tag: ${{ needs.verify.outputs.tag }}
+    secrets:
+      HUAWEI_APP_ID: ${{ secrets.HUAWEI_APP_ID }}
+      AGC_CLIENT_ID: ${{ secrets.AGC_CLIENT_ID }}
+      AGC_CLIENT_SECRET: ${{ secrets.AGC_CLIENT_SECRET }}

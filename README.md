@@ -6,7 +6,7 @@ v3 沿用 1.2.0 原生界面，在 Android、Windows、macOS 和 Linux 上管理
 
 ## 快速开始
 
-- HarmonyOS 的 HAP 仅提供远程管理，未接管本机流量。正式 HAP 使用 AppGallery 发布签名，手机安装需通过华为测试邀请或应用市场。
+- HarmonyOS 支持远程管理。带本机 VPN 的 ARM64 版本可在导入订阅后申请系统授权。正式 HAP 使用 AppGallery 发布签名，手机安装需通过华为测试邀请或应用市场。
 - Android 默认提供 ARM64。首次启动代理时请确认 VPN 授权。
 - Windows x64 解压 ZIP 后运行 `FunClash.exe`。Linux 解压对应架构的 tar.gz 后运行 `./FunClash`。保留完整目录。
 - macOS 默认提供 Apple Silicon，打开 DMG 后将应用拖到「应用程序」。应用使用临时签名，尚未公证。
