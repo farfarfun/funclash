@@ -18,6 +18,12 @@ on:
         required: true
       MACOS_SIGNING_PASSWORD:
         required: true
+      APPLE_API_KEY_ID:
+        required: false
+      APPLE_API_ISSUER:
+        required: false
+      APPLE_API_KEY_P8:
+        required: false
 permissions:
   contents: read
 jobs:
@@ -32,8 +38,14 @@ jobs:
             inputs.batch == 'macos-x64' && '["macos-native-x64"]' ||
             '["windows-native-x64","macos-native-arm64","macos-native-x64"]') }}
     runs-on: ${{ startsWith(matrix.target, 'windows-') && 'windows-2022' || 'macos-26' }}
-    timeout-minutes: 12
+    timeout-minutes: 55
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: runner.os == 'macOS'
+        with:
+          persist-credentials: false
+          sparse-checkout: notarize.sh
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         if: inputs.candidate
         with:
@@ -112,12 +124,14 @@ jobs:
           printf '%s' "$P12" | base64 -D > "$p12"
           printf '%s' "$PASSWORD" > "$pass"
           openssl pkcs12 -in "$p12" -passin env:PASSWORD -clcerts -nokeys | openssl x509 -outform der > "$RUNNER_TEMP/expected.der"
+          flags=(--shallow)
           timestamp=none
           if openssl x509 -inform der -in "$RUNNER_TEMP/expected.der" -noout -subject | grep -q 'Developer ID Application:'; then
+            flags=(--code-signature-flags runtime)
             timestamp=http://timestamp.apple.com/ts01
             echo 'DISTRIBUTE=true' >> "$GITHUB_ENV"
           fi
-          ./rcodesign sign --shallow --timestamp-url "$timestamp" --p12-file "$p12" --p12-password-file "$pass" "$app"
+          ./rcodesign sign "${flags[@]}" --timestamp-url "$timestamp" --p12-file "$p12" --p12-password-file "$pass" "$app"
           codesign --verify --deep --strict "$app"
           if [[ $timestamp != none ]]; then
             codesign --verify -R='anchor apple generic' "$app"
@@ -127,15 +141,26 @@ jobs:
 
       - name: Check the signed archives
         shell: bash
+        env:
+          APPLE_API_KEY_ID: ${{ runner.os == 'macOS' && env.DISTRIBUTE == 'true' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ runner.os == 'macOS' && env.DISTRIBUTE == 'true' && secrets.APPLE_API_ISSUER || '' }}
+          APPLE_API_KEY_P8: ${{ runner.os == 'macOS' && env.DISTRIBUTE == 'true' && secrets.APPLE_API_KEY_P8 || '' }}
         run: |
           set -euo pipefail
           if [[ $RUNNER_OS == macOS ]]; then
+            if [[ ${DISTRIBUTE:-} == true ]]; then
+              bash notarize.sh app/FunClash.app
+              spctl --assess --type execute app/FunClash.app
+            fi
             ditto -c -k --keepParent app/FunClash.app "output/$ARCHIVE"
             ditto -x -k "output/$ARCHIVE" check
             codesign --verify --deep --strict check/FunClash.app
             ln -s /Applications app/Applications
             image="output/${ARCHIVE%.zip}.dmg"
             hdiutil create -volname FunClash -srcfolder app -fs HFS+ -format UDZO "$image"
+            if [[ ${DISTRIBUTE:-} == true ]]; then
+              bash notarize.sh "$image"
+            fi
             hdiutil verify "$image"
             mount="$RUNNER_TEMP/mount"
             hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$image"
