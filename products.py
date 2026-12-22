@@ -28,6 +28,7 @@ TARGETS = {
 
 
 NATIVE = {
+    ("harmony", "unsigned"): ("HarmonyOS · 远程管理（未签名，需授权签名后安装）", ("hap",)),
     ("android", "arm64"): ("Android · ARM64", ("apk",)),
     ("windows", "x64"): ("Windows · x64", ("zip",)),
     ("macos", "arm64"): ("macOS · Apple Silicon", ("dmg", "zip")),
@@ -39,8 +40,9 @@ NATIVE = {
 def products(version):
     if version.startswith("3."):
         for (platform, arch), (_, formats) in NATIVE.items():
-            base = f"FunClash-{version}-{platform}-native-{arch}"
-            yield (platform, "native", arch), {ext: f"{base}.{ext}" for ext in formats}
+            edition = "panel" if platform == "harmony" else "native"
+            base = f"FunClash-{version}-{platform}-{edition}-{arch}"
+            yield (platform, edition, arch), {ext: f"{base}.{ext}" for ext in formats}
         return
     for (platform, arch), (_, editions, formats) in TARGETS.items():
         for edition in editions:

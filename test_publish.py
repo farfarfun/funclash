@@ -19,7 +19,8 @@ class ReleaseTest(TestCase):
         catalog = dict(products(VERSION))
         for order in permutations(SUPPLEMENTS):
             existing = batch("base")
-            self.assertEqual(len(existing), 7)
+            self.assertEqual(len(existing), 8)
+            self.assertIn(f"FunClash-{VERSION}-harmony-panel-unsigned.hap", existing)
             for count, target in enumerate(order):
                 with redirect_stdout(StringIO()) as body:
                     downloads(VERSION, catalog, set(existing))
@@ -27,7 +28,7 @@ class ReleaseTest(TestCase):
                 incoming = batch(target)
                 existing = merge(VERSION, target, existing, incoming)
                 self.assertEqual(merge(VERSION, target, existing, incoming), existing)
-            self.assertEqual(len(existing), 10)
+            self.assertEqual(len(existing), 11)
             with redirect_stdout(StringIO()) as final:
                 downloads(VERSION, catalog, set(existing))
             with redirect_stdout(StringIO()) as expected:
