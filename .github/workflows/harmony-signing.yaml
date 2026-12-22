@@ -1,0 +1,54 @@
+name: Sign HarmonyOS release
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful client HarmonyOS HAP run
+        required: true
+      revision:
+        description: Reviewed full client commit
+        required: true
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the reviewed client and unsigned distribution artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          set -euo pipefail
+          [[ $RUN =~ ^[0-9]+$ && $REVISION =~ ^[0-9a-f]{40}$ ]]
+          api=repos/farfarfun/funclash-client/actions
+          gh api "$api/runs/$RUN" | jq -e --arg ref "$REVISION" '
+            .head_sha == $ref and .path == ".github/workflows/harmony.yaml" and
+            .conclusion == "success" and (.event == "push" or .event == "workflow_dispatch") and
+            (.head_branch == "master" or .head_branch == "feature/next")' >/dev/null
+          read -r id digest < <(gh api "$api/runs/$RUN/artifacts" | jq -r '
+            .artifacts[] | select(.name == "FunClash-HarmonyOS-distribution-unsigned" and .expired == false) |
+            [.id,.digest] | @tsv')
+          gh api "$api/artifacts/$id/zip" > candidate.zip
+          echo "${digest#sha256:}  candidate.zip" | sha256sum -c -
+          unzip -p candidate.zip 'default/*-unsigned.app' > unsigned.app
+      - name: Sign and verify the HAP and distribution bundle
+        env:
+          P12: ${{ secrets.HARMONY_SIGNING_P12 }}
+          PASSWORD: ${{ secrets.HARMONY_SIGNING_PASSWORD }}
+          ALIAS: ${{ secrets.HARMONY_SIGNING_ALIAS }}
+          CERT: ${{ secrets.HARMONY_SIGNING_CERT }}
+          PROFILE: ${{ secrets.HARMONY_SIGNING_PROFILE }}
+        run: bash harmony-sign.sh unsigned.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: harmony-release
+          path: signed-harmony/
+          if-no-files-found: error
+          retention-days: 30
