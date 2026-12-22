@@ -5,7 +5,7 @@ from itertools import permutations
 from unittest import TestCase, main
 
 from products import SUPPLEMENTS, batch_files, downloads, metadata, products
-from publish import merge
+from publish import merge, verify_manifest
 
 VERSION = "3.0.17"
 
@@ -33,6 +33,18 @@ class ReleaseTest(TestCase):
             with redirect_stdout(StringIO()) as expected:
                 downloads(VERSION, catalog)
             self.assertEqual(final.getvalue(), expected.getvalue())
+
+    def test_manifest_protects_previous_batches_during_recovery(self):
+        existing = batch("base")
+        manifest = "".join(f"{digest}  {name}\n" for name, digest in existing.items())
+        pending = {name: "new" for name in batch_files(VERSION, "macos-x64")}
+        partial = existing | {next(iter(pending)): "new"}
+        verify_manifest(manifest, partial, pending)
+        for text in ("", manifest * 2, manifest.replace("digest", "wrong", 1)):
+            with self.assertRaises(ValueError):
+                verify_manifest(text, partial, pending)
+        with self.assertRaises(ValueError):
+            verify_manifest(manifest, partial, {})
 
     def test_rejects_mixed_builds(self):
         target = "windows-x64"

@@ -28,6 +28,19 @@ def merge(version, batch, existing, incoming):
     return existing | incoming
 
 
+def verify_manifest(text, existing, incoming):
+    recorded = set()
+    for line in text.splitlines():
+        digest, _, name = line.partition("  ")
+        if name in recorded or existing.get(name) != digest:
+            raise ValueError("Published checksum mismatch")
+        recorded.add(name)
+    # An interrupted upload can leave part of this batch ahead of its manifest.
+    for name in existing.keys() - recorded:
+        if incoming.get(name) != existing[name]:
+            raise ValueError("Unrecorded release asset")
+
+
 def published(tag):
     release = json.loads(gh("api", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{tag}"))
     if release["tag_name"] != tag or release["draft"] or release["prerelease"] or release.get("immutable"):
@@ -61,6 +74,8 @@ def main():
     else:
         existing = published(tag)
         combined = merge(version, batch, existing, incoming)
+        manifest = gh("release", "download", tag, "--pattern", "SHA256SUMS", "--output", "-")
+        verify_manifest(manifest, existing, {name: incoming[name] for name in batch_files(version, batch)})
         missing = sorted(incoming.keys() - existing.keys())
         if missing:
             gh("release", "upload", tag, *(str(dist / name) for name in missing))
