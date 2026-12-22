@@ -29,7 +29,10 @@ else
 fi
 unzip -p unsigned.hap module.json > module.json
 version=$(jq -er 'select(.app.bundleName=="com.farfarfun.funclash" and .module.mainElement=="EntryAbility"
-  and [.module.requestPermissions[].name]==["ohos.permission.INTERNET"]) | .app.versionName' module.json)
+  and ([.module.requestPermissions[].name] | sort) ==
+    (if any(.module.extensionAbilities[]?; .type=="vpn" and .name=="FunClashVpn")
+     then ["ohos.permission.GET_NETWORK_INFO","ohos.permission.INTERNET"]
+     else ["ohos.permission.INTERNET"] end)) | .app.versionName' module.json)
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 name="FunClash-$version-harmony-panel-signed"
 sign_package() {
