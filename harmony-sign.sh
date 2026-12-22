@@ -38,10 +38,10 @@ sign_package() {
     -keystoreFile key.p12 -keystorePwd "$PASSWORD" -keyPwd "$PASSWORD" -appCertFile chain.pem \
     -profileFile profile.p7b -inFile "$1" -outFile "$2" > sign.log 2>&1
   echo "Verifying $1"
-  java -jar signer.jar verify-app -inFile "$2" -outCertChain verified.pem -outProfile verified.p7b > verify.log 2>&1 || { grep -iE "error|failed|exception" verify.log | cut -c1-155 | head -8; exit 1; }
+  java -jar signer.jar verify-app -inFile "$2" -outCertChain verified.cer -outProfile verified.p7b > verify.log 2>&1 || { grep -iE "error|failed|exception" verify.log | cut -c1-155 | head -8; exit 1; }
   cmp profile.p7b verified.p7b
-  openssl x509 -in verified.pem -outform DER | cmp - expected.der
-  rm verified.pem verified.p7b
+  openssl x509 -in verified.cer -outform DER | cmp - expected.der
+  rm verified.cer verified.p7b
 }
 sign_package unsigned.hap "$out/$name.hap"
 if [[ $input == *.app ]]; then
