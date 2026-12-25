@@ -184,18 +184,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 publish.py
-
-  appgallery:
-    needs: [verify, publish]
-    if: >-
-      !cancelled() && needs.publish.result == 'success' && needs.verify.outputs.batch == 'base'
-    permissions:
-      actions: read
-      contents: read
-    uses: ./.github/workflows/harmony-upload.yaml
-    with:
-      tag: ${{ needs.verify.outputs.tag }}
-    secrets:
-      HUAWEI_APP_ID: ${{ secrets.HUAWEI_APP_ID }}
-      AGC_CLIENT_ID: ${{ secrets.AGC_CLIENT_ID }}
-      AGC_CLIENT_SECRET: ${{ secrets.AGC_CLIENT_SECRET }}
