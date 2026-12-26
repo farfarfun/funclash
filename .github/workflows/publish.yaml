@@ -11,7 +11,6 @@ on:
         required: true
 permissions:
   contents: read
-concurrency: funclash-publish
 jobs:
   verify:
     outputs:
@@ -54,7 +53,9 @@ jobs:
           echo "TAG=$tag" >> "$GITHUB_ENV"
       - name: Verify exact release files
         env:
-          PRODUCT_URL: ${{ secrets.FUNCLASH_RELEASE_URL }}
+          PRODUCT_URL: >-
+            ${{ secrets[steps.version.outputs.batch == 'windows-x64' && 'FUNCLASH_WINDOWS_URL' ||
+                        steps.version.outputs.batch == 'macos-arm64' && 'FUNCLASH_MACOS_URL' || 'FUNCLASH_RELEASE_URL'] }}
           SHA256: ${{ inputs.sha256 }}
         run: |
           bash receive.sh "$SHA256" dist
@@ -122,6 +123,7 @@ jobs:
       APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
       APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
   publish:
+    concurrency: funclash-publish
     needs: [verify, sign]
     if: >-
       !cancelled() && needs.verify.result == 'success' &&
